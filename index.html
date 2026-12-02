@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#211f2d" />
+    <meta name="description" content="Una aventura 3D de exploración y acertijos en los Andes colombianos." />
+    <title>Andes Perdidos · El eco de Bachué</title>
+    <link rel="icon" href="src/emblema.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="i-sun" viewBox="0 0 48 48">
+          <g fill="none" stroke="currentColor">
+            <path stroke-width="1.4" d="M24 2 46 24 24 46 2 24Z M24 9 39 24 24 39 9 24Z" />
+            <path stroke-width="2" d="M24 14 34 24 24 34 14 24Z M24 19 29 24 24 29 19 24Z" />
+            <path stroke-width="2.4" d="m10 16 5-1 1-5m16 0 1 5 5 1m0 16-5 1-1 5m-16 0-1-5-5-1" />
+          </g>
+        </symbol>
+        <symbol id="i-audio" viewBox="0 0 24 24">
+          <path d="m3 9 4 0 5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" /></symbol>
+        <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24">
+          <path fill="currentColor" stroke-width="1" d="m6 3 15 9-15 9z" />
+        </symbol>
+        <symbol id="i-load" viewBox="0 0 24 24">
+          <path d="M3 18V6a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 18l3-7h16l-3 8H4z" />
+        </symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24">
+          <path d="M3 6h7m6 0h5M3 12h2m6 0h10M3 18h11m5 0h2" />
+          <circle cx="13" cy="6" r="2.5" />
+          <circle cx="8" cy="12" r="2.5" />
+          <circle cx="16.5" cy="18" r="2.5" />
+        </symbol>
+        <symbol id="i-credits" viewBox="0 0 24 24">
+          <path d="m4 20 5-5m-3 3 3-9 10-6 2 2-6 10zM9 15 20 4M12 20h8" />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5" /></symbol>
+        <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></symbol>
+        <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6" /></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24">
+          <path d="M12 6C9 4 5 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1zm0 0v14" />
+        </symbol>
+        <symbol id="i-compass" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.1" />
+          <path d="m15.5 7.1-1.8 6.4-5.2 3.4 1.8-6.4z" />
+        </symbol>
+        <symbol id="i-mountain" viewBox="0 0 28 24">
+          <path d="M1 20 10 6l4 6 4-9 9 17H1zM7 11l3 1 2-2m4-2 2 2 2-2" />
+        </symbol>
+        <symbol id="i-pin" viewBox="0 0 24 24">
+          <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0z" />
+          <circle cx="12" cy="10" r="2.3" />
+        </symbol>
+        <symbol id="i-keyboard" viewBox="0 0 24 24">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1m-11 4h10" />
+        </symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14M16 5v14" /></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24">
+          <path d="M12 20 3.8 12.1C-2 5.7 6.2-.2 12 6.1 17.8-.2 26 5.7 20.2 12.1z" />
+        </symbol>
+        <symbol id="i-lamp" viewBox="0 0 24 24">
+          <path d="m8 7 1-4h6l1 4M6 8h12l-2 11H8zM6 21h12M12 11c-4 5 4 7 1 0" />
+        </symbol>
+        <symbol id="i-wind" viewBox="0 0 24 24">
+          <path d="M3 8h11c5 0 4-6 1-5M2 12h17c4 0 4 5 0 5M4 16h6c4 0 4 5 0 5" />
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24">
+          <path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z" />
+        </symbol>
+      </defs>
+    </svg>
+    <main id="stage" aria-label="Andes Perdidos">
+      <canvas
+        id="panorama"
+        aria-label="Aruna contempla las montañas y un portal de piedra al atardecer"
+      ></canvas>
+      <canvas id="world" tabindex="-1" aria-label="Mundo tridimensional de Andes Perdidos" hidden></canvas>
+      <div class="scene-tone" aria-hidden="true"></div>
+      <header class="topbar">
+        <div class="mark">
+          <svg class="crest" aria-hidden="true"><use href="#i-sun" /></svg
+          ><span class="brand">Andes Perdidos</span><span class="mark-separator"></span
+          ><span id="screen-name">Menú principal</span>
+        </div>
+        <div class="utilities">
+          <button id="mute" class="utility" aria-label="Activar sonido" title="Sonido">
+            <svg><use href="#i-mute" /></svg><span>Sonido</span>
+          </button>
+          <span class="utility-divider"></span>
+          <button id="fullscreen" class="icon-button" aria-label="Pantalla completa" title="Pantalla completa">
+            <svg><use href="#i-full" /></svg>
+          </button>
+          <button id="pause" class="icon-button" aria-label="Pausar" title="Pausa (Esc)" hidden>
+            <svg><use href="#i-pause" /></svg>
+          </button>
+        </div>
+      </header>
+      <section id="home" aria-labelledby="game-title">
+        <div class="title-block">
+          <div class="title-ornament" aria-hidden="true"><i></i><b></b><span>✧</span><b></b><i></i></div>
+          <h1 id="game-title">Andes<br />Perdidos</h1>
+          <div class="subtitle"><span></span>El eco de Bachué<span></span></div>
+          <p class="epigraph">“La montaña no esconde su tesoro,<br />lo pregunta.”</p>
+          <div class="home-actions">
+            <button class="menu-btn primary" id="new-game">
+              <svg><use href="#i-play" /></svg><span>Nueva partida</span
+              ><svg class="end-icon"><use href="#i-arrow" /></svg>
+            </button>
+            <button class="menu-btn secondary" id="continue" disabled>
+              <svg><use href="#i-load" /></svg><span>Continuar</span
+              ><span class="save-status">Sin partida</span>
+            </button>
+            <div class="menu-links">
+              <button id="options">
+                <svg><use href="#i-sliders" /></svg>Opciones</button
+              ><i></i
+              ><button id="credits">
+                <svg><use href="#i-credits" /></svg>Créditos
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="scene-card" aria-label="Vistas de las regiones">
+          <div class="scene-emblem">
+            <svg><use href="#i-mountain" /></svg>
+          </div>
+          <div class="scene-caption" aria-live="polite">
+            <div class="overline">Vista de la región <span id="scene-count">01 / 03</span></div>
+            <div id="scene-title">El páramo</div>
+          </div>
+          <div class="scene-switch">
+            <button class="icon-button" id="previous-scene" aria-label="Región anterior">
+              <svg><use href="#i-left" /></svg></button
+            ><button class="icon-button" id="next-scene" aria-label="Región siguiente">
+              <svg><use href="#i-right" /></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="hud" aria-label="Expedición" hidden>
+        <div class="vitals glass">
+          <span class="overline">Aruna</span>
+          <div id="health" aria-label="Vida"></div>
+        </div>
+        <div id="compass"><span>O</span><i></i><b>N</b><i></i><span>E</span><span id="bearing">◆</span></div>
+        <aside id="quest" class="glass">
+          <div class="overline"><i class="dia"></i>Objetivo actual</div>
+          <p id="objective"></p>
+          <button id="track">
+            Localizar en el diario <svg><use href="#i-arrow" /></svg>
+          </button>
+        </aside>
+        <div id="landmark" hidden></div>
+        <div id="action-prompt" hidden>
+          <button id="interact-button"><kbd>E</kbd><span></span></button>
+        </div>
+        <div id="quick-actions">
+          <button id="journal-button">
+            <svg><use href="#i-book" /></svg>Diario <kbd>J</kbd></button
+          ><button id="lamp-button">
+            <svg><use href="#i-lamp" /></svg><span>Linterna</span><kbd>F</kbd></button
+          ><button id="dodge-button">
+            <svg><use href="#i-wind" /></svg><span>Esquivar</span><kbd>␣</kbd>
+          </button>
+        </div>
+        <div id="touch-pad">
+          <button data-dir="up" aria-label="Avanzar">↑</button
+          ><button data-dir="left" aria-label="Izquierda">←</button
+          ><button data-dir="down" aria-label="Retroceder">↓</button
+          ><button data-dir="right" aria-label="Derecha">→</button
+          ><button data-dir="run" aria-label="Correr">⇧</button>
+        </div>
+      </section>
+      <div id="damage-flash" aria-hidden="true"></div>
+      <div id="toast" class="glass" hidden role="status"></div>
+      <div id="modal-layer" hidden>
+        <section id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></section>
+      </div>
+      <footer class="footbar">
+        <div class="location">
+          <svg><use href="#i-pin" /></svg><span id="footer-location">Cordillera Oriental</span><i></i
+          ><span id="footer-sub">Colombia</span>
+        </div>
+        <button id="help">
+          <svg><use href="#i-keyboard" /></svg>Cómo jugar <span class="hint-key">?</span>
+        </button>
+      </footer>
+    </main>
+    <noscript>Activa JavaScript en tu navegador para jugar a Andes Perdidos.</noscript>
+    <script src="vendor/build/three.min.js"></script>
+    <script src="src/region-art.js"></script>
+    <script src="src/panorama.js"></script>
+    <script src="src/game.js"></script>
+    <script src="src/world.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
