@@ -8,6 +8,9 @@
     <title>Andes Perdidos · El eco de Bachué</title>
     <link rel="icon" href="src/emblema.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="src/style.css" />
+    <link rel="stylesheet" href="src/field-guide.css" />
+    <link rel="stylesheet" href="src/puzzles.css" />
+    <link rel="stylesheet" href="src/navigation.css" />
   </head>
   <body>
     <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -74,6 +77,9 @@
         <symbol id="i-spark" viewBox="0 0 24 24">
           <path d="m12 2 2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4Z" />
         </symbol>
+        <symbol id="i-run" viewBox="0 0 24 24"><circle cx="15" cy="4" r="2"/><path d="m5 12 4-4 4 1 3 4 4-1M13 9l-3 6 4 3-1 4M10 15l-4 5H2"/></symbol>
+        <symbol id="i-center" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
+        <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7 12V7a1.5 1.5 0 0 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v5c0 5-2 7-6 7h-1c-2 0-3-1-5-3l-4-5a1.5 1.5 0 0 1 2-2z"/></symbol>
       </defs>
     </svg>
     <main id="stage" aria-label="Andes Perdidos">
@@ -148,10 +154,18 @@
         <div class="vitals glass">
           <span class="overline">Aruna</span>
           <div id="health" aria-label="Vida"></div>
+          <button id="field-count" aria-label="Abrir el álbum de objetos"></button>
         </div>
-        <div id="compass"><span>O</span><i></i><b>N</b><i></i><span>E</span><span id="bearing">◆</span></div>
+        <div id="compass" aria-label="Brújula">
+          <span data-heading="0">N</span><span data-heading="90">E</span>
+          <span data-heading="180">S</span><span data-heading="270">O</span>
+          <span id="compass-edge" aria-hidden="true"></span><span id="bearing">◆</span>
+        </div>
+        <button id="minimap-button" class="glass" aria-label="Abrir el mapa del diario" title="Abrir mapa">
+          <canvas id="minimap" width="240" height="240" aria-hidden="true"></canvas>
+        </button>
         <aside id="quest" class="glass">
-          <div class="overline"><i class="dia"></i>Objetivo actual</div>
+          <div class="overline"><span id="quest-icon" aria-hidden="true"></span>Objetivo actual</div>
           <p id="objective"></p>
           <button id="track">
             Localizar en el diario <svg><use href="#i-arrow" /></svg>
@@ -159,24 +173,23 @@
         </aside>
         <div id="landmark" hidden></div>
         <div id="action-prompt" hidden>
-          <button id="interact-button"><kbd>E</kbd><span></span></button>
+          <button id="interact-button"><svg><use href="#i-hand"/></svg><kbd>E</kbd><span></span></button>
         </div>
         <div id="quick-actions">
-          <button id="journal-button">
-            <svg><use href="#i-book" /></svg>Diario <kbd>J</kbd></button
-          ><button id="lamp-button">
-            <svg><use href="#i-lamp" /></svg><span>Linterna</span><kbd>F</kbd></button
-          ><button id="dodge-button">
-            <svg><use href="#i-wind" /></svg><span>Esquivar</span><kbd>␣</kbd>
+          <button id="run-button" aria-label="Alternar carrera" title="Alternar carrera (R)" aria-pressed="false"><svg><use href="#i-run"/></svg><kbd>R</kbd></button>
+          <button id="center-button" aria-label="Centrar la cámara detrás de Aruna" title="Centrar cámara (C)"><svg><use href="#i-center"/></svg><kbd>C</kbd></button>
+          <button id="journal-button" aria-label="Diario">
+            <svg><use href="#i-book" /></svg><span>Diario</span> <kbd>J</kbd></button
+          ><button id="lamp-button" aria-label="Encender o apagar la linterna">
+            <svg><use href="#i-lamp" /></svg><span>Linterna</span><meter class="lamp-charge" min="0" max="100" value="100" aria-label="Carga de la linterna"></meter><kbd>F</kbd></button
+          ><button id="flash-button" aria-label="Destello de la linterna" title="Destello (G)">
+            <svg><use href="#i-spark" /></svg><span>Destello</span><kbd>G</kbd></button
+          ><button id="dodge-button" aria-label="Saltar o esquivar" title="Saltar o esquivar">
+            <svg><use href="#i-wind" /></svg><span>Saltar</span><kbd>␣</kbd>
           </button>
         </div>
-        <div id="touch-pad">
-          <button data-dir="up" aria-label="Avanzar">↑</button
-          ><button data-dir="left" aria-label="Izquierda">←</button
-          ><button data-dir="down" aria-label="Retroceder">↓</button
-          ><button data-dir="right" aria-label="Derecha">→</button
-          ><button data-dir="run" aria-label="Correr">⇧</button>
-        </div>
+        <div id="touch-pad" role="group" aria-label="Palanca de movimiento. Empuja hasta el borde para correr."><span></span></div>
+        <div id="rotate-notice"><span aria-hidden="true">▯</span>Gira el teléfono para ver mejor el camino</div>
       </section>
       <div id="damage-flash" aria-hidden="true"></div>
       <div id="toast" class="glass" hidden role="status"></div>
@@ -197,9 +210,13 @@
     <script src="vendor/build/three.min.js"></script>
     <script src="src/region-art.js"></script>
     <script src="src/panorama.js"></script>
+    <script src="src/region-mechanics.js"></script>
     <script src="src/game.js"></script>
+    <script src="src/navigation.js"></script>
     <script src="src/world.js"></script>
     <script src="src/audio.js"></script>
+    <script src="src/field-guide.js"></script>
+    <script src="src/puzzle-ui.js"></script>
     <script src="src/main.js"></script>
   </body>
 </html>

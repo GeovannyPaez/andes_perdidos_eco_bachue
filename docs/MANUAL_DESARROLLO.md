@@ -18,6 +18,8 @@ Para trabajar con las herramientas de desarrollo de un navegador también puedes
 | `src/panorama.js` | Ilustración procedural de la portada. Montañas, plantas y construcciones se dibujan por capas con Canvas 2D. |
 | `src/region-art.js` | Láminas del selector de regiones. `drawRegionArt(ctx, 1)` pinta la laguna con reflejos, cascadas y balsa. El índice 2 pinta la bóveda de cristal, las ruinas y el Guardián. |
 | `src/audio.js` | Partitura por regiones, osciladores, ambiente, efectos y mezcla en Web Audio. |
+| `src/region-mechanics.js` y `src/puzzle-ui.js` | Terreno compartido con el mapa y el mundo, salto, balsa, cerraduras y tableros interactivos. |
+| `src/navigation.js` y `src/field-guide.js` | Cámara y controles táctiles, rutas, minimapa y dibujos del diario. |
 | `tests/game.test.cjs` | Ejercicios de progresión reproducibles con Node.js. |
 | `tests/browser.cjs` | Prueba de integración con un navegador en modo sin ventana y capturas opcionales. |
 | `docs/` | Historia, fuentes, guía de uso, tutorial y este manual. Las capturas reales están en `docs/capturas/`. |
@@ -44,7 +46,7 @@ Añade una fila a la etapa de `raw` en `game.js`. Cada fila consta de un identif
 
 1. Define los objetos físicos y las pistas escritas. Decide qué parte del acertijo debe conservarse después de un descanso.
 2. Añade el estado inicial en `fresh()` y el comportamiento en el manejador `_interact()`. Cada respuesta se evalúa en la simulación. Marca la recompensa con un indicador persistente para evitar duplicados al repetir la interacción.
-3. Ajusta `_objective()` para que el siguiente paso tenga un texto y una entidad destino. Completa las tres pistas del diario. Si el desafío usa sonido, ofrece también una representación escrita del patrón.
+3. Ajusta `_objective()` para que el siguiente paso tenga un texto y una entidad destino. Completa las tres pistas del diario. Si el desafío usa sonido, ofrece una señal visual sincronizada.
 4. Representa la apertura o la transformación en `world.js` y en el mapa. Verifica el orden correcto, un intento fallido, la reanudación a mitad de la secuencia y la posibilidad de salir de la zona.
 
 Las investigaciones opcionales están definidas en `SURVEYS`. Cada entrada identifica una mesa de partida, tres estaciones con sus preguntas y apuntes, una deducción de conjunto y dos posibles recompensas. Los datos se incorporan a `raw` y el progreso de cada expediente queda en `state.surveys`. Para ampliar una investigación, comprueba que las dos recompensas funcionan y que queda accesible después de conseguir la llave regional.
@@ -64,7 +66,7 @@ Crea la etapa en `raw`, añade su nombre en `TITLES`, una entrada histórica en 
 Con Node.js 22, ejecuta el ensayo de progresión desde la raíz. El ensayo utiliza los métodos de movimiento, interacción y diálogo de la simulación. Recorre el tutorial, las tres regiones y los tres desenlaces. También prueba el regreso por memorias, los descansos, las opciones de dificultad y la conservación del guardado al volver a practicar.
 
 ```sh
-node --test tests/game.test.cjs
+node --test "tests/*.test.cjs"
 ```
 
 ### Integración desde un archivo local
@@ -82,7 +84,7 @@ $env:CHROME_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
 node tests/browser.cjs
 ```
 
-La verificación recorre la portada en resoluciones de escritorio y de móvil, el selector de regiones, los menús y las preferencias. Abre el mundo WebGL, interactúa con el campamento usando el teclado, prueba las páginas del diario y visita las cuatro etapas mediante depuración. Después recarga el archivo y reanuda la partida. El ensayo falla si la página lanza una excepción o solicita recursos por HTTP o HTTPS. La ejecución mediante `file://` comprobó estas rutas sin peticiones web.
+La verificación abre el mundo WebGL desde la portada, prueba teclado y palanca táctil, consulta el diario y reanuda la partida después de recargar el archivo. Usa un perfil temporal y puntos de control para probar escenas concretas. El ensayo falla si la página lanza una excepción o solicita recursos por HTTP o HTTPS.
 
 Para actualizar las imágenes de la documentación, añade `--capturas`. La prueba escribe los PNG en `docs/capturas/`, incluidos la portada, el campamento, el mapa, la cueva y la vista estrecha. Revisa las capturas a su tamaño real después de un cambio visual.
 
@@ -90,19 +92,15 @@ Para actualizar las imágenes de la documentación, añade `--capturas`. La prue
 node tests/browser.cjs --capturas
 ```
 
-### Estimación de duración
-
-Una traza que completa una llave y su investigación recorrió unos 487 m en el páramo, 539 m en la laguna y 656 m en la cueva. Cada ruta presentó alrededor de 790 palabras de diálogo. A paso normal, 3,85 m/s, y con una lectura de 150–180 palabras por minuto, el desplazamiento y la lectura suman aproximadamente 6½–8 minutos por región. Para la primera visita estimamos 8–12 minutos incluyendo orientación, deducciones y búsqueda de memorias. Estas cifras son una estimación de diseño. La prueba automática selecciona respuestas de inmediato y sirve para verificar el avance.
-
 ### Recorrido de prueba en el navegador
 
 1. Abre el juego por doble clic con la red desconectada. Recorre el selector de regiones y comienza el tutorial.
 2. Comprueba movimiento diagonal, carrera, esquiva, linterna y lectura del diario. Cambia de pestaña y vuelve. La entrada debe seguir respondiendo al cerrar una ventana.
-3. Resuelve el páramo, regula el agua, cruza el puente y completa las campanas tanto con sonido como con volumen cero. En la cueva, comprueba ambos bloques, la apertura de la puerta, las tres fases del Guardián y la elección final.
+3. Resuelve el páramo, regula el agua, salta por las piedras, cruza en balsa y completa las campanas tanto con sonido como con volumen cero. En la cueva, comprueba ambos bloques, la apertura de la puerta, las tres rondas del Guardián y la elección final.
 4. En una partida de prueba, guarda con un acertijo a medias, recarga y comprueba los objetos ya recogidos. Recibe daño hasta volver al descanso y verifica la misma continuidad.
 5. Comprueba los dos finales ordinarios y el final que requiere las seis memorias. Prueba también la decisión final con cinco memorias.
 
-Durante una partida, **F2** activa la depuración. Con ese modo activo, **0–3** salta al campamento o a una de las tres regiones y **C** alterna la visualización de colisiones. El salto cambia de etapa en la partida actual y puede guardarse. Usa un perfil de navegador de prueba si quieres conservar un recorrido personal.
+Los ensayos de simulación pueden preparar una etapa mediante `game.setLevel(n)`. En la interfaz pública, **C** centra la cámara. **F2** y los números durante la exploración dejan a Aruna en su región.
 
 ## Construcción con IA y consignas por fase
 

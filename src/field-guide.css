@@ -1,0 +1,323 @@
+#read-aloud {
+  position: absolute;
+  right: 62px;
+  top: 14px;
+}
+#read-aloud[aria-pressed='true'] {
+  color: #dfaa51;
+}
+.journal #read-aloud {
+  color: #604d38;
+}
+#modal > .overline {
+  padding-right: 74px;
+}
+#modal h2 {
+  margin-right: 54px;
+}
+.field-drawing {
+  width: 36px;
+  height: 36px;
+  stroke-width: 1.65;
+}
+.field-drawing.unknown,
+.beast-portrait.unknown {
+  fill: #3e3834;
+  stroke: #3e3834;
+}
+.field-drawing.unknown text {
+  stroke: none;
+  fill: #e6d7b7;
+  font:
+    bold 22px Georgia,
+    serif;
+}
+.find-illustration {
+  text-align: center;
+  color: #e6bf75;
+}
+.find-illustration svg {
+  width: 72px;
+  height: 72px;
+}
+.find-stamp {
+  display: block;
+  float: left;
+  margin-right: 10px;
+  color: var(--gold);
+}
+.choice .field-drawing {
+  width: 23px;
+  height: 23px;
+  color: var(--gold);
+}
+#quest-icon .field-drawing {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+#field-count {
+  display: block;
+  color: var(--gold);
+  font-size: 11px;
+  padding: 3px 0;
+  pointer-events: auto;
+  font-variant-numeric: tabular-nums;
+}
+#field-count .field-drawing {
+  width: 15px;
+  height: 15px;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+#field-count .field-drawing:nth-child(2) {
+  margin-left: 4px;
+}
+#lamp-button {
+  position: relative;
+}
+#lamp-button .lamp-charge {
+  width: 72%;
+  position: absolute;
+  bottom: 2px;
+  left: 14%;
+  height: 5px;
+  accent-color: #dab46b;
+}
+#flash-button:disabled {
+  opacity: 0.47;
+}
+.album-section {
+  margin: 1.1rem 0;
+}
+.album-section h3 small {
+  font: 12px var(--sans);
+  color: #735f41;
+}
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+.album-grid details,
+.album-grid .undiscovered {
+  border: 1px solid #9c80573f;
+  background: #f8efd73d;
+  border-radius: 4px;
+  padding: 10px;
+}
+.album-grid summary,
+.album-grid .undiscovered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.album-grid summary {
+  cursor: pointer;
+  color: #594321;
+  font: 14px var(--serif);
+}
+.album-grid summary::-webkit-details-marker {
+  display: none;
+}
+.album-grid .undiscovered {
+  font-size: 11px;
+  color: #766a58;
+}
+.album-grid details[open] {
+  background: #f8efd7b3;
+}
+.album-grid details p {
+  font-size: 12px !important;
+}
+.album-grid .item-use {
+  border-top: 1px solid #a7895d55;
+  padding-top: 8px;
+}
+.journal-award {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #9c805741;
+  font-size: 13px;
+}
+.journal-award small,
+.travel-camps small {
+  display: block;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.journal-award span:last-child {
+  margin-left: auto;
+}
+.journal-award.earned {
+  color: #395e4a;
+}
+.travel-camps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.travel-camps h3,
+.travel-camps p {
+  grid-column: 1/-1;
+}
+.travel-camps .sub-action {
+  margin: 0;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.travel-camps small {
+  color: #715f46;
+}
+.beast h3 {
+  margin: 0 !important;
+}
+.beast-portrait {
+  width: 53px;
+  height: 53px;
+}
+.encounter-lessons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.encounter-lessons figure {
+  margin: 6px 0;
+  padding: 9px;
+  border: 1px solid #8d765752;
+  border-radius: 3px;
+}
+.encounter-lessons figcaption {
+  color: #55483c;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.encounter-lessons b {
+  display: block;
+}
+.lesson-sketch {
+  width: 100%;
+  height: 67px;
+  color: #705538;
+}
+.lesson-sketch .ground {
+  stroke: #a9946e;
+}
+.lesson-sketch .ripple,
+.lesson-sketch .veil,
+.lesson-sketch .beam,
+.lesson-sketch .beacon {
+  animation: sketch-light 1.8s ease-in-out infinite alternate;
+}
+.lesson-sketch .beam,
+.lesson-sketch .beacon,
+.lesson-sketch .wings {
+  fill: #d4ae5050;
+  stroke: #88610f;
+}
+.lesson-sketch.attack.madremonte .creature,
+.lesson-sketch.counter.mohan .walker,
+.lesson-sketch.counter.guardian .walker {
+  animation: sketch-walk 2s ease-in-out infinite alternate;
+}
+.lesson-sketch .wings,
+.lesson-sketch .falling {
+  animation: sketch-fall 2s ease-in infinite;
+}
+@keyframes sketch-light {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sketch-walk {
+  to {
+    translate: 10px 0;
+  }
+}
+@keyframes sketch-fall {
+  70%,
+  100% {
+    translate: 0 14px;
+  }
+}
+.first-encounter .beast-portrait {
+  animation: ink-reveal 0.8s ease-out;
+}
+@keyframes ink-reveal {
+  from {
+    fill: #3e3834;
+    filter: brightness(0.25);
+  }
+}
+.reduced .lesson-sketch *,
+.reduced .first-encounter .beast-portrait {
+  animation: none !important;
+}
+.moth-scene {
+  display: block;
+  width: 100%;
+  height: clamp(60px, 15vh, 122px);
+  color: #e4c787;
+  stroke-width: 1.2;
+}
+.moth-scene .aruna-hand {
+  stroke: #bba5a6;
+}
+.moth-scene .story-moth {
+  fill: #d8ad5e;
+}
+.moth-scene .glints {
+  fill: #f9e9c3;
+}
+.moth-scene .itzel {
+  animation: drawn-in 2s ease both;
+}
+.moth-scene.devolver .story-moth,
+.moth-scene.reunir .story-moth {
+  animation: fly-home 3s ease-in-out forwards;
+}
+.moth-scene.guardar .story-moth {
+  animation: dim-moth 3s ease-in-out forwards;
+}
+.moth-scene .lake {
+  stroke: #9ac3bb;
+}
+@keyframes drawn-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fly-home {
+  to {
+    translate: 47px -4px;
+    opacity: 0.55;
+  }
+}
+@keyframes dim-moth {
+  to {
+    opacity: 0.2;
+  }
+}
+.reduced .moth-scene * {
+  animation-duration: 0.01s !important;
+}
+@media (max-width: 520px) {
+  .album-grid {
+    gap: 4px;
+  }
+  .album-grid details,
+  .album-grid .undiscovered {
+    padding: 6px 3px;
+  }
+  .album-grid summary {
+    font-size: 12px;
+  }
+}

@@ -8,20 +8,20 @@ Aventura de exploración y acertijos en 3D para navegador. Aruna encuentra el cu
 2. Abre **index.html** con un navegador moderno que admita WebGL. Basta hacer doble clic. El primer gesto en la portada habilita el sonido cuando el navegador lo permite.
 3. Inicia una **Nueva partida** para visitar el campamento. Elige **Continuar** para retomar un recorrido guardado en ese navegador y en esa ubicación.
 
-Camina con **WASD** o las **flechas**, corre con **Mayús** e interactúa con **E**. La **F** enciende la linterna, **Espacio** permite esquivar y **J** abre el diario.
+Camina con **WASD** o las **flechas**, alterna la carrera con **R** e interactúa con **E**. **Espacio** salta o esquiva, **F** enciende la linterna y **G** lanza un destello. Arrastra el paisaje para girar la cámara y pulsa **C** para centrarla. En el celular, juega en horizontal con la palanca izquierda y los botones de la derecha.
 
 ## La expedición
 
 | Lugar | Qué descubrirás |
 | --- | --- |
-| Campamento de Itzel | Un cuaderno, una criatura inofensiva y una primera pregunta grabada en piedra. |
-| El páramo | Observatorios entre frailejones. La Madremonte se acerca cuando Aruna le da la espalda. |
-| La laguna sagrada | Compuertas que cambian los reflejos y una melodía de campanas. Los remolinos interrumpen el paso. |
-| La cueva del Guardián | Bloques, placas y un coloso que pone a prueba lo aprendido en el camino. |
+| Campamento de Itzel | Encuentra el diario y sigue a la polilla entre las carpas para practicar la carrera, el salto y la linterna. |
+| El páramo | Une las estrellas de tres observatorios, cruza el barranco y encaja sus piezas en el círculo de piedra. |
+| La laguna sagrada | Gira las ruedas, salta sobre las piedras que descubre el agua y cruza en balsa para tocar las campanas. |
+| La cueva del Guardián | Empuja bloques y orienta un espejo para recuperar el mural. Esquiva al Guardián y alcanza las tres luces de la arena. |
 
-Aruna conserva los acertijos resueltos y los recuerdos hallados cuando vuelve a una fogata. Hay tres desenlaces, seis fragmentos de memoria y pistas graduadas para volver a encontrar el rumbo. Ante una ofrenda puedes dibujarla donde está o llevártela. La decisión cambia lo que Aruna escribe en el diario. Allí también puedes releer sus cuatro encuentros con Bachué a medida que los descubres.
+El minimapa señala a Aruna y su objetivo. Tócalo, o pulsa **J**, para abrir el mapa del diario y viajar a una fogata conocida. El álbum **Objetos** guarda las llaves, las memorias, los dibujos de las figuras y sus premios. Tras un desenlace, **Continuar** te devuelve al Eco para elegir de nuevo.
 
-Cada región tiene una investigación opcional. En el páramo puedes reconstruir el sendero de las tejedoras. En la laguna, seguir un cauce desviado. En la cueva, rastrear la firma de Itzel en tres calcos. Estimamos **8–12 minutos por región** para un primer recorrido que incluya su llave, la investigación y la lectura de los indicios. Si ya conoces las respuestas puedes avanzar más deprisa.
+Cada región tiene una investigación opcional. En el páramo puedes reconstruir el sendero de las tejedoras. En la laguna, seguir un cauce desviado. En la cueva, rastrear la firma de Itzel en tres calcos.
 
 ## Capturas del juego
 
@@ -37,7 +37,7 @@ Cada región tiene una investigación opcional. En el páramo puedes reconstruir
 
 ![Mapa del diario de Itzel con los primeros hitos y las pestañas Pistas, Bestiario y Memorias](docs/capturas/diario.png)
 
-[Portada en formato vertical](docs/capturas/portada-movil.png) · [Entrada a la cueva del Guardián](docs/capturas/cueva.png)
+[Portada en formato vertical](docs/capturas/portada-movil.png) · [Cruce de la laguna en el celular](docs/capturas/laguna-movil.png) · [La cámara del Eco](docs/capturas/cueva.png)
 
 ## Guías
 

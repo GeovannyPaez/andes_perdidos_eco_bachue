@@ -1,0 +1,304 @@
+#world {
+  touch-action: none;
+  cursor: grab;
+}
+#world:active {
+  cursor: grabbing;
+}
+#minimap-button {
+  position: absolute;
+  left: 3.7vw;
+  bottom: 17px;
+  display: grid;
+  padding: 3px;
+  width: clamp(88px, 10.1vw, 146px);
+  aspect-ratio: 1;
+  border-color: #aa946a;
+  box-shadow: 0 3px 12px #19182566;
+}
+#minimap {
+  width: 100%;
+  height: 100%;
+}
+#compass {
+  width: clamp(120px, 18vw, 220px);
+  height: 25px;
+  top: 20px;
+  border-bottom: 1px solid #efe3cc77;
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(6.25% - 1px),
+      #efe3cc77 calc(6.25% - 1px) 6.25%
+    )
+    bottom / 100% 4px no-repeat;
+}
+#compass::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border: 3px solid transparent;
+  border-bottom: 0;
+  border-top-color: #fff2ce;
+}
+#compass [data-heading],
+#compass-edge,
+#bearing {
+  position: absolute;
+  transform: translateX(-50%);
+}
+#compass [data-heading],
+#compass-edge {
+  top: 0;
+  font-weight: bold;
+}
+#compass [data-heading='0'],
+#bearing {
+  color: #ffda93;
+}
+#bearing {
+  bottom: -13px;
+  text-shadow: 0 0 5px #54412d;
+}
+#quick-actions #run-button.running {
+  border-color: #edc171;
+}
+#interact-button > svg,
+#rotate-notice {
+  display: none;
+}
+.control-list .gesture {
+  font-size: 12px;
+  color: #f0ce93;
+}
+@media (max-width: 700px) and (pointer: fine) {
+  #compass {
+    top: 91px;
+    width: 100px;
+  }
+  #quick-actions {
+    max-width: 72vw;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+@media (pointer: coarse) {
+  #stage.playing .footbar {
+    display: none;
+  }
+  #stage.playing #hud {
+    bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #stage.playing .topbar {
+    height: 44px;
+    padding: 0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+  }
+  #stage.playing .utilities {
+    gap: 1px;
+  }
+  #stage.playing .utilities button,
+  .modal-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  #stage.playing #hud {
+    top: 44px;
+  }
+  #minimap-button {
+    left: max(10px, env(safe-area-inset-left));
+    top: 7px;
+    bottom: auto;
+    width: 78px;
+  }
+  #hud .vitals {
+    left: max(96px, calc(env(safe-area-inset-left) + 86px));
+    top: 7px;
+    padding: 5px 8px;
+  }
+  #hud .vitals > .overline {
+    display: none;
+  }
+  #hud .vitals .heart svg {
+    width: 14px;
+    height: 14px;
+  }
+  #hud .vitals #health {
+    margin: 0;
+    gap: 2px;
+  }
+  #quest {
+    top: 7px;
+    right: max(10px, env(safe-area-inset-right));
+    padding: 6px 9px;
+    max-width: min(32vw, 226px);
+  }
+  #quest .overline {
+    font-size: 8px;
+  }
+  #objective {
+    font-size: 14px;
+    line-height: 1.16;
+    margin: 3px 0;
+  }
+  #track {
+    font-size: 10px;
+    padding-block: 0;
+  }
+  #compass {
+    top: 6px;
+    left: 50%;
+    width: 90px;
+    height: 20px;
+  }
+  #touch-pad {
+    left: max(18px, env(safe-area-inset-left));
+    bottom: 13px;
+    display: grid;
+    place-items: center;
+    grid-template-columns: 1fr;
+    width: clamp(82px, 21vh, 108px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #f0d39e88;
+    background: radial-gradient(circle, #28263022 0 46%, #e6cd9f33 47% 48%, #29263799 49% 100%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: auto;
+  }
+  #touch-pad span {
+    width: 40%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ebc994c9;
+    border: 2px solid #fff2d2ab;
+    pointer-events: none;
+  }
+  #touch-pad.sprinting {
+    border: 2px solid #f7ce76;
+    box-shadow: 0 0 11px #ffd9778a;
+  }
+  #quick-actions {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: 12px;
+    gap: 5px;
+  }
+  #quick-actions button,
+  #interact-button {
+    border-radius: 50%;
+    width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+    position: relative;
+  }
+  #quick-actions button > svg,
+  #interact-button > svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    color: var(--gold);
+  }
+  #quick-actions kbd,
+  #quick-actions button > span:not(.lamp-charge),
+  #quick-actions #run-button,
+  #interact-button kbd {
+    display: none;
+  }
+  #quick-actions .lamp-charge {
+    position: absolute;
+    bottom: 4px;
+  }
+  #action-prompt {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: 63px;
+    transform: none;
+  }
+  #interact-button {
+    background: #544332ed;
+    border: 1px solid #f0ce8c;
+  }
+  #interact-button span {
+    position: absolute;
+    right: calc(100% + 5px);
+    width: max-content;
+    max-width: min(155px, 27vw);
+    border-radius: 4px;
+    background: #252532d9;
+    color: #ffdfab;
+    font-size: 12px;
+    padding: 4px 7px;
+    text-align: right;
+  }
+  #toast {
+    bottom: 28%;
+    max-width: 52%;
+  }
+  .choice kbd {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #quest {
+    max-width: 47vw;
+  }
+  #hud .vitals {
+    top: 92px;
+    left: 10px;
+  }
+  #compass {
+    top: 12px;
+    left: 37%;
+    width: 63px;
+  }
+  #quick-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+  }
+  #action-prompt {
+    bottom: 113px;
+  }
+  #rotate-notice {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    top: 28%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 85vw;
+    border-radius: 20px;
+    padding: 5px 10px;
+    background: #282534d9;
+    color: #ffe2b0;
+    font-size: 11px;
+  }
+  #rotate-notice span {
+    font-size: 23px;
+    line-height: 1;
+    animation: turn-phone 2.8s ease-in-out infinite;
+  }
+}
+@keyframes turn-phone {
+  0%,
+  20%,
+  100% {
+    transform: rotate(0);
+  }
+  45%,
+  75% {
+    transform: rotate(-90deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rotate-notice span {
+    animation: none;
+  }
+}
+body.reduced #rotate-notice span {
+  animation: none;
+}

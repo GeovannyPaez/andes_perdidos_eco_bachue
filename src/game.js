@@ -3,10 +3,7 @@
   'use strict';
   const SAVE_KEY = 'andes-perdidos.expedicion.v1';
   const TITLES = ['El diario de la abuela', 'El páramo', 'La laguna sagrada', 'La cueva del Guardián'];
-  const SYMBOLS = ['Ave', 'Semilla', 'Espiral'];
-  const STAR_ORDER = [1, 2, 0];
-  const TONES = ['Grave', 'Media', 'Aguda'];
-  const MELODY = [0, 2, 1, 0];
+  const Regions = typeof module !== 'undefined' && module.exports ? require('./region-mechanics.js') : host.AndesRegions;
   const MEMORIES = [
     [
       'm1',
@@ -43,33 +40,53 @@
     [
       'moth',
       'Polilla del alba',
-      'En el campamento, las polillas vuelan alrededor de la luz de Itzel.',
-      'Es inofensiva. Acércate para practicar una esquiva.'
+      'Tiene un hilo rojo entre las alas, del mismo color que la ruana de Itzel. Cada llave devuelve una nota a su canto.',
+      'Sigue su vuelo dorado. Sus alas cambian de color junto a un secreto o una criatura.'
     ],
     [
       'madremonte',
       'Madremonte',
       'En relatos del folclor colombiano, cuida el monte y las aguas. Sus apariencias y sus historias varían de región en región.',
-      'Aquí avanza si le das la espalda. Mírala de frente o ilumínala. Las estelas apaciguan el sendero.'
+      'Mírala de frente, escóndete entre los frailejones o detenla con un destello.'
     ],
     [
       'mohan',
       'El Mohán',
       'En la tradición oral de varias regiones colombianas, el Mohán está vinculado a los ríos, la pesca y las profundidades.',
-      'Las ondas anuncian su salida. Aléjate de la espuma antes de que emerja.'
+      'Salta a una piedra sin ondas antes de que el agua cubra la tuya.'
     ],
     [
       'patasola',
       'La Patasola',
       'Figura de una sola pierna que habita montes y caminos en distintas tradiciones orales colombianas.',
-      'Aquí su canto confunde los pasos durante unos instantes. La luz de Aruna disipa el efecto.'
+      'Enciende la linterna y sigue la voz junto a la que brilla la polilla.'
     ],
     [
       'guardian',
       'Guardián de la Montaña',
       'Itzel dibujó un coloso de raíces y piedra. Este guardián pertenece a la historia de Aruna.',
-      'Cruza las ondas con una esquiva. Cuando ceda su coraza, enciende ambos resonadores.'
+      'Esquiva las ondas y toca la luz dorada en cada una de las tres rondas.'
     ]
+  ];
+  const RELICS = [
+    ['Tierra', 'Llave de Tierra', 'Una raíz en espiral forma el ojo de esta llave.', 'Abre la puerta que baja a la laguna.'],
+    ['Agua', 'Llave de Agua', 'Su metal conserva el timbre de las campanas de la orilla.', 'Abre el paso a la cueva.'],
+    ['Memoria', 'Llave de Memoria', 'El Guardián confió a Aruna las voces de la montaña.', 'Abre la cámara del Eco.']
+  ];
+  const FIGURES = [
+    ['gold1', 'El colibrí del páramo', 'Un ala de oro asoma entre las fibras de un nido abandonado.'],
+    ['gold2', 'El pez de la ribera', 'La corriente pulió las escamas. Itzel copió su contorno a la orilla.'],
+    ['gold3', 'La rana de la cueva', 'Un minero dejó esta rana junto al último hilo de agua de la galería.']
+  ];
+  const ATTACKS = {
+    moth: 'Vuela unos pasos por delante de Aruna.',
+    madremonte: 'Sale de la niebla y se acerca cuando le das la espalda.',
+    mohan: 'Unas ondas delatan la piedra que va a hundir.',
+    patasola: 'Dos voces cantan. La falsa invierte tus pasos.',
+    guardian: 'Golpea el suelo. Tras la primera ronda caen rocas y en la última arde la piedra.'
+  };
+  const ARENA_LIGHTS = [
+    { x: -9, z: -76 }, { x: 10, z: -84 }, { x: -7, z: -91 }
   ];
   const LORE = [
     [
@@ -89,27 +106,18 @@
       'El Eco guarda las voces de un pueblo, sus oficios y el nombre de una quebrada. El oro refleja la luz y cada persona conserva un pedazo de la historia.'
     ]
   ];
-  const QUESTIONS = [
-    ['¿En qué laguna sitúa el diario la aparición de Bachué?', ['Iguaque', 'Guatavita', 'La Cocha'], 0],
-    ['¿A quién asocia el diario con el origen de la luz?', ['Al Mohán', 'A Chiminigagua', 'A la Patasola'], 1],
-    [
-      '¿Cuál de estas figuras está ligada a los ríos y a la pesca?',
-      ['La Patasola', 'Madremonte', 'El Mohán'],
-      2
-    ]
-  ];
   const VISIONS = {
     tierra: [
       'La llave de Tierra',
-      'La Madremonte se detiene. En la niebla aparece una mujer con un niño de la mano. Es Bachué. Recoge un terrón y lo abre para mostrarle a Aruna una raíz viva. «Tu abuela sabía mirar así», le dice. Cuando la bruma se alza, queda una llave tibia en la tierra.'
+      'Bachué abre un terrón para mostrarle a Aruna una raíz viva. «Tu abuela sabía mirar así». La polilla roza la llave de Tierra. Recobra su luz y tararea dos notas que Aruna conoce desde niña. Desde el sendero llegan pisadas.'
     ],
     agua: [
       'La llave de Agua',
-      'Al apagarse la última campana, Bachué se arrodilla en la orilla. Dibuja a Itzel en el agua con un dedo. «Cuando llegó, me preguntó qué podía llevarse. Después aprendió a preguntar qué podía cuidar». El retrato se deshace y una llave clara queda en la palma de Aruna.'
+      'Bachué dibuja a Itzel en el agua. «Cuando llegó, me preguntó qué podía llevarse. Después aprendió a preguntar qué podía cuidar». La polilla se posa en el retrato hasta que el agua lo borra. La llave de Agua le devuelve otras dos notas de la canción.'
     ],
     memoria: [
       'La llave de Memoria',
-      'El pecho de piedra se abre. Bachué sale a la luz con una llave en la mano. Dentro suenan un telar, una risa y el nombre de una quebrada. «Reconoces a tu abuela porque una voz te enseñó a escucharla», dice. Aruna baja la linterna para oír mejor.'
+      'La llave de Memoria devuelve a la polilla su último destello. Se posa en la mano de Aruna. Al fin suena entera la canción de cuna. En el aire, la luz dibuja el perfil de Itzel. «Mandé una parte de mí a buscarte, mi niña». Aruna reconoce el hilo rojo en sus alas.'
     ],
     umbral: [
       '¿Quién custodiará el Eco?',
@@ -124,6 +132,7 @@
       ['first', 'note', 'El diario de Itzel', 0, 2.5],
       ['fire0', 'camp', 'Fogata del campamento', -4, -3],
       ['practice', 'crystal', 'Piedra de la polilla', 4, -8],
+      ['mothRun', 'perch', 'Polilla entre las carpas', -6, -11],
       ['dawn', 'star', 'Estela del alba', -3, -14],
       ['exit0', 'gate', 'El sendero de la niebla', 0, -22]
     ],
@@ -136,6 +145,9 @@
       ['spiral', 'star', 'Observatorio del oeste', -22, -43],
       ['gold1', 'offering', 'Ofrenda de oro', -28, -31],
       ['field1', 'note', 'Margen del herbario', -13, -61],
+      ['log', 'log', 'Tronco del barranco', 0, -50],
+      ['cover1', 'cover', 'Frailejones del abrigo', -7, -39],
+      ['cover2', 'cover', 'Frailejones del filo', 6, -83],
       ['wing', 'star', 'Observatorio del filo', 20, -65],
       ['m2', 'memory', 'Los nombres del agua', -25, -72],
       ['fire1b', 'camp', 'Abrigo de las piedras', 4, -73],
@@ -146,16 +158,22 @@
       ['shore', 'note', 'Cuaderno de ribera', 0, -3],
       ['fire2', 'camp', 'Fogata del embarcadero', -7, -12],
       ['m3', 'memory', 'La vasija reparada', -27, -20],
-      ['west', 'sluice', 'Compuerta de poniente', -20, -32],
-      ['east', 'sluice', 'Compuerta de levante', 21, -38],
-      ['herb2', 'heart', 'Corazón de agua', 9, -23],
-      ['reflection', 'altar', 'Piedra de los reflejos', -1, -43],
-      ['bridge', 'bridge', 'Puente de los reflejos', 0, -51],
+      ['west', 'sluice', 'Rueda de la orilla', -1.7, -17],
+      ...Regions.stones.map((p) => [p.id, 'stone', 'Piedra del salto ' + p.id.slice(-1), p.x, p.z]),
+      ['east', 'sluice', 'Rueda de la isla', 1.2, -34],
+      ['herb2', 'heart', 'Corazón de agua', 9, -20],
+      ['raft', 'raft', 'Balsa de juncos', 0, Regions.raftSouth],
+      ['dockN', 'dock', 'Amarre de la ribera', 0, -59.5],
+      ['dockS', 'dock', 'Amarre de la isla', -1.25, -34.5],
       ['gold2', 'offering', 'Ofrenda de ribera', 26, -67],
-      ['reeds', 'note', 'La canción de los juncos', -17, -62],
+      ['voiceTrue', 'voice', 'Voz junto a los juncos', -8, -64],
+      ['voiceFalse', 'voice', 'Voz de la espuma', 8, -64],
+      ['reeds', 'chime', 'La canción de los juncos', 0, -76],
       ['m4', 'memory', 'Un lugar en la balsa', -25, -80],
       ['fire2b', 'camp', 'Refugio del manantial', -6, -71],
-      ['bells', 'chime', 'Campanas de la orilla', 11, -82],
+      ['bell0', 'bell', 'Campana grave', -3.9, -81],
+      ['bell1', 'bell', 'Campana media', 0, -83],
+      ['bell2', 'bell', 'Campana aguda', 3.9, -81],
       ['exit2', 'gate', 'Paso de la cueva', 0, -94]
     ],
     [
@@ -166,8 +184,13 @@
       ['plateW', 'plate', 'Placa de poniente', -7, -23],
       ['blockE', 'block', 'Bloque de levante', 16, -35],
       ['plateE', 'plate', 'Placa de levante', 7, -35],
+      ['moonShard', 'shard', 'Fragmento de Bachué', -7, -23],
+      ['riverShard', 'shard', 'Fragmento del Mohán', 11, -38],
+      ['mirror', 'mirror', 'Espejo de cuarzo', 4, -54],
+      ['sunShard', 'shard', 'Fragmento de Chiminigagua', 11, -55],
       ['seal', 'gate', 'Puerta de las dos raíces', 0, -42],
-      ['trap', 'crystal', 'Umbral de las piedras cantoras', 0, -47],
+      ['trap', 'crystal', 'Umbral de las piedras cantoras', -3, -45],
+      ...Regions.crystals.map((p) => [p.id, 'crystalStep', 'Cristal cantor ' + p.id.slice(-1), p.x, p.z]),
       ['m6', 'memory', 'El regreso', -25, -57],
       ['relief', 'note', 'Inscripción de las tres voces', 16, -57],
       ['herb3', 'herb', 'Hoja de coca-miel', -15, -62],
@@ -409,21 +432,40 @@
       memories: [],
       offerings: 0,
       pages: [],
+      fieldNotes: {},
       flags: {},
       visited: {},
       checkpoint: { x: 0, z: 5 },
+      lastBank: null,
+      ride: null,
+      opening: null,
+      jumpTime: 0,
+      dodge: 0,
+      perchHeight: 0,
+      resonating: null,
       time: 0,
       stageTime: 0,
       lantern: false,
+      lampCharge: 100,
+      flashCooldown: 0,
+      discoveredBeasts: [],
+      creatureFailures: {},
+      endings: [],
       ended: '',
       decision: '',
       hintStep: 0,
       hintTarget: '',
       encounterTime: 0,
+      arenaRound: 0,
+      guardianFailures: 0,
+      arenaHazards: null,
       west: 2,
       east: 2,
       starInput: [],
       toneInput: [],
+      muralPlaced: [],
+      mirrorTurns: 0,
+      regionRevision: 2,
       question: 0,
       blocks: { blockW: -16, blockE: 16 },
       visions: [],
@@ -462,6 +504,89 @@
     get practice() {
       return !!this.practiceOnly;
     }
+    get guardianActive() {
+      return this.state.level === 3 && this._flag('summon') && !this._flag('waves');
+    }
+    get figureCount() {
+      return FIGURES.filter(([id]) => this._flag(id) || this.state.offeringChoices[id]).length;
+    }
+    get maxHealth() {
+      return this.figureCount === FIGURES.length ? 12 : 10;
+    }
+    collection() {
+      const s = this.state;
+      return [
+        ...RELICS.map(([id, name, story, use]) => ({
+          id,
+          group: 'Llaves',
+          name,
+          story,
+          use,
+          found: has(s.keys, id)
+        })),
+        ...MEMORIES.map(([id, name, story]) => ({
+          id,
+          group: 'Memorias',
+          name,
+          story,
+          use: 'Con las seis memorias, Aruna podrá reunir las voces en la cámara del Eco.',
+          found: has(s.memories, id)
+        })),
+        ...FIGURES.map(([id, name, story]) => ({
+          id,
+          group: 'Figuras de oro',
+          name,
+          story,
+          found: !!(this._flag(id) || s.offeringChoices[id]),
+          use:
+            (s.offeringChoices[id] === 'guardar'
+              ? 'La llevas en la mochila. '
+              : 'Su dibujo queda en el diario. ') + 'Registrar las tres figuras concede un sexto corazón.'
+        }))
+      ];
+    }
+    fieldwork() {
+      return SURVEYS.map((survey) => {
+        const record = this.state.surveys[survey.id];
+        return {
+          title: survey.title,
+          opened: !!record,
+          sites: record?.sites.length || 0,
+          completed: record?.reward != null,
+          result: record?.reward != null ? survey.results[record.reward] : ''
+        };
+      });
+    }
+    camps() {
+      return raw.flatMap((region, level) => {
+        if (!this.state.visited[level]) return [];
+        const fires = region.filter(([, type]) => type === 'camp');
+        return fires
+          .filter(([id], i) => i === 0 || this._flag(id) || this._flag('campSeen-' + id))
+          .map(([id, , label, x, z]) => ({ id, level, label, x, z, region: TITLES[level] }));
+      });
+    }
+    travelToCamp(id) {
+      if (
+        !this.active ||
+        this.inDialog ||
+        this.finished ||
+        this.practice ||
+        this.guardianActive ||
+        this.state.opening ||
+        this.state.ride
+      )
+        return false;
+      const camp = this.camps().find((p) => p.id === id);
+      if (!camp) return false;
+      this._enter(camp.level, { x: camp.x, z: camp.z + 1.8 });
+      this.state.lampCharge = 100;
+      this.state.flashCooldown = 0;
+      this.save();
+      this.sound('rest');
+      this.toast(camp.label, 'La linterna vuelve a brillar.');
+      return true;
+    }
     hasSave() {
       return !!this._read();
     }
@@ -489,6 +614,16 @@
       Object.keys(fresh()).forEach((k) => {
         p[k] = this.state[k];
       });
+      p.arenaHazards = this.guardianActive
+        ? {
+            rocks: this.state.rocks,
+            hotStone: this.state.hotStone,
+            rockTime: this.timers.rock,
+            heatTime: this.timers.heat,
+            invulnerable: this.state.invulnerable,
+            dodgeCooldown: this.timers.dodge
+          }
+        : null;
       try {
         if (this.storage) this.storage.setItem(SAVE_KEY, JSON.stringify(p));
       } catch (_) {
@@ -512,8 +647,39 @@
       if (!p) return false;
       this.practiceOnly = false;
       this.state = Object.assign(fresh(), p);
+      if (!p.regionRevision) {
+        const f = this.state.flags;
+        if (f.reflection || p.west === 0) f.west = true;
+        if (f.reflection || p.east === 1) f.east = true;
+        if (f.reflection) {
+          f.step1 = f.step2 = f.step3 = true;
+          f.raftNorth = p.level === 2 && p.z < -51;
+        }
+        if (f.reeds) f.voiceTrue = true;
+        if (f.practiceDodge) f.mothRun = true;
+        if (f.quiz || f.summon) {
+          f.moonShard = f.riverShard = f.sunShard = f.mirror = true;
+          f.chord1 = f.chord2 = f.chord3 = true;
+        }
+        this.state.starInput = [];
+        this.state.toneInput = [];
+      }
+      const s = this.state;
+      if (!Array.isArray(p.discoveredBeasts)) {
+        if (s.keys.includes('Tierra')) add(s.discoveredBeasts, 'madremonte');
+        if (s.keys.includes('Agua')) {
+          add(s.discoveredBeasts, 'mohan');
+          add(s.discoveredBeasts, 'patasola');
+        }
+        if (s.flags.summon) add(s.discoveredBeasts, 'guardian');
+      }
+      if (p.ended) {
+        add(s.endings, p.ended);
+        s.flags.unlockecho = true;
+        Object.assign(s, { level: 3, x: 0, z: -88, ended: '', decision: p.decision || p.ended });
+      }
       this.active = true;
-      this._mount();
+      this._mount(true);
       for (const [key, id] of [
         ['Tierra', 'tierra'],
         ['Agua', 'agua'],
@@ -521,8 +687,11 @@
       ]) {
         if (has(this.state.keys, key)) add(this.state.visions, id);
       }
-      this.emit('level', { level: p.level, location: TITLES[p.level] });
-      if (p.ended) this.emit('ending', this._endingData(p.ended));
+      this.emit('level', { level: s.level, location: TITLES[s.level] });
+      if (p.ended) {
+        this.save();
+        this.toast('De vuelta ante el Eco', 'Puedes elegir otro desenlace o buscar las memorias que faltan.');
+      }
       return true;
     }
     setLevel(level) {
@@ -532,13 +701,13 @@
       if (level >= 3) add(this.state.keys, 'Agua');
       this._enter(level);
     }
-    _enter(level) {
+    _enter(level, arrival = { x: 0, z: 5 }) {
       Object.assign(this.state, {
         level,
-        x: 0,
-        z: 5,
+        x: arrival.x,
+        z: arrival.z,
         angle: 0,
-        checkpoint: { x: 0, z: 5 },
+        checkpoint: { ...arrival },
         stageTime: 0,
         ended: '',
         hintStep: 0,
@@ -548,10 +717,10 @@
       this.save();
       this.emit('level', { level, location: TITLES[level] });
     }
-    _mount() {
+    _mount(resuming = false) {
       const s = this.state;
       this.dialog = null;
-      this.timers = { save: 0, cast: 0, step: 0, rock: 0, hazard: 0, dodge: 0, effect: 0 };
+      this.timers = { save: 0, step: 0, rock: 0, heat: 0, dodge: 0 };
       Object.assign(s, {
         location: TITLES[s.level],
         region: '',
@@ -559,12 +728,20 @@
         moving: false,
         running: false,
         invulnerable: 1,
-        dodge: 0,
+        dodge: resuming ? clip(s.dodge || 0, 0, 0.34) : 0,
         confused: 0,
         entities: raw[s.level].map((e) => entity(...e)),
         enemy: [],
         rocks: [],
         bossWave: 0,
+        secondWave: 0,
+        arenaLight: null,
+        hotStone: null,
+        flashPulse: 0,
+        mothPerch: null,
+        trueVoice: null,
+        chaseMist: false,
+        mothRevealed: s.keys.includes('Memoria'),
         trapPulse: 0,
         nearby: null,
         target: null,
@@ -578,12 +755,19 @@
         [['moth', 4, -8]],
         [['madremonte', -4, -37]],
         [
-          ['mohan', 7, -39],
+          ['mohan', 0, -26],
           ['patasola', -17, -66]
         ],
         [['guardian', 0, -85]]
       ];
-      s.enemy = enemies[s.level].map(([type, x, z]) => ({ type, x, z, angle: 0, active: type !== 'guardian' }));
+      s.enemy = enemies[s.level].map(([type, x, z]) => ({
+        type,
+        x,
+        z,
+        angle: 0,
+        active: type === 'moth',
+        hidden: type !== 'moth'
+      }));
       for (const e of s.entities) {
         if (e.type === 'gate') {
           for (const side of [-1, 1]) s.collision.push({ x: e.x + side * 1.75, z: e.z, r: 0.96 });
@@ -591,6 +775,17 @@
           s.collision.push({ id: e.id, x: e.x, z: e.z, r: SOLID_RADIUS[e.type] });
         }
       }
+      Regions.mount(this, resuming);
+      if (s.dodge > 0) this.timers.dodge = s.dodge + 0.51;
+      if (resuming && this.guardianActive && s.arenaHazards) {
+        s.rocks = s.arenaHazards.rocks || [];
+        s.hotStone = s.arenaHazards.hotStone || null;
+        this.timers.rock = s.arenaHazards.rockTime || 0;
+        this.timers.heat = s.arenaHazards.heatTime || 0;
+        s.invulnerable = s.arenaHazards.invulnerable ?? s.invulnerable;
+        this.timers.dodge = s.arenaHazards.dodgeCooldown ?? this.timers.dodge;
+      }
+      s.arenaHazards = null;
       s.visited[s.level] ||= [];
       this._refresh();
     }
@@ -602,9 +797,11 @@
     }
     _mark(k) {
       this.state.flags[k] = true;
+      const completed = { unlockexit1: 'madremonte', east: 'mohan', voiceTrue: 'patasola' }[k];
+      if (completed) delete this.state.creatureFailures[completed];
     }
-    _open(title, text, choices, callback, kicker = 'Diario de Itzel', kind = 'note') {
-      const data = { title, text, choices, kicker, kind };
+    _open(title, text, choices, callback, kicker = 'Diario de Itzel', kind = 'note', detail = {}) {
+      const data = { title, text, choices, kicker, kind, ...detail };
       this.dialog = { data, callback };
       Object.assign(this.state, { moving: false, running: false, inDialog: true });
       this.emit('dialog', data);
@@ -612,6 +809,10 @@
     _vision(id, choices, callback, kicker, extra = '') {
       const [title, passage] = VISIONS[id];
       const text = passage + extra;
+      if (['tierra', 'agua', 'memoria'].includes(id)) {
+        this.sound('lullaby-' + id);
+        if (id === 'memoria') this.state.mothRevealed = true;
+      }
       add(this.state.visions, id);
       this.state.vision = { id, title, text };
       this.emit('vision', this.state.vision);
@@ -632,6 +833,11 @@
       return true;
     }
     _note(title, text, kicker) {
+      if (kicker?.startsWith('Página de campo')) {
+        this.state.fieldNotes[title] = text;
+        const firstSentence = text.match(/^.*?[.!?](?:[»”])?(?=\s|$)/u);
+        if (firstSentence) text = firstSentence[0];
+      }
       this._open(title, text, ['Cerrar el cuaderno'], null, kicker);
     }
     _refresh() {
@@ -649,18 +855,49 @@
           e.type === 'memory'
             ? e.done || !e.revealed
             : ['herb', 'heart', 'offering'].includes(e.type) && e.done;
+        Regions.refresh(this, e);
       }
       const next = this._objective();
       s.objective = next[0];
-      s.target = this._get(next[1]) || null;
+      s.arenaLight = this.guardianActive
+        ? { id: 'arenaLight', type: 'light', label: 'Luz de la montaña', ...ARENA_LIGHTS[s.arenaRound] }
+        : null;
+      s.target = this.guardianActive ? s.arenaLight : this._get(next[1]) || null;
+      const hasLocalKey = s.keys.includes(['', 'Tierra', 'Agua', 'Memoria'][s.level]);
+      s.mothLight = hasLocalKey
+        ? 0.78 + s.keys.length * 0.07
+        : Math.max(0.32, 0.86 + s.keys.length * 0.06 - s.stageTime / 170);
+      s.mothPerch = null;
+      if (s.vision?.id === 'agua') {
+        s.mothPerch = { x: s.x + 1.88, z: s.z - 3.3, y: 0.45 };
+      } else if (s.vision || s.ended) {
+        s.mothPerch = { x: s.x + 0.36 * Math.cos(s.angle), z: s.z + 0.36 * Math.sin(s.angle), y: 1.18 };
+      } else {
+        const keepsake = s.entities.find((e) => ['first', 'm1', 'firma'].includes(e.id) && dist(e, s) < 4);
+        if (keepsake && this.timers.lastPerch !== keepsake.id) {
+          this.timers.lastPerch = keepsake.id;
+          this.timers.perchUntil = s.time + 3;
+        }
+        if (keepsake && s.time < this.timers.perchUntil)
+          s.mothPerch = { x: keepsake.x, z: keepsake.z, y: 1.14 };
+      }
       if (next[0] !== s.hintTarget) {
         s.hintTarget = next[0];
         s.hintStep = 0;
       }
       const nearest = s.entities
-        .filter((e) => !e.hidden && e.type !== 'bridge' && dist(s, e) <= 3.2)
+        .filter(
+          (e) =>
+            !e.hidden &&
+            !['stone', 'log', 'cover', 'perch', 'crystalStep'].includes(e.type) &&
+            !(e.type === 'block' && e.done && s.perchHeight) &&
+            !(e.id === 'moonShard' && !s.perchHeight) &&
+            !(e.type === 'plate' && e.done) &&
+            dist(s, e) <= 3.2
+        )
         .sort((a, b) => dist(s, a) - dist(s, b));
       s.nearby = nearest[0] || null;
+      for (const e of nearest) if (e.type === 'camp') this._mark('campSeen-' + e.id);
       const cellX = Math.round(s.x / 7) * 7,
         cellZ = Math.round(s.z / 7) * 7;
       if (!s.visited[s.level].some((p) => p.x === cellX && p.z === cellZ))
@@ -675,11 +912,14 @@
     _objective() {
       const s = this.state,
         f = (k) => this._flag(k);
+      if (this.guardianActive)
+        return ['Toca la luz del Guardián · ronda ' + (s.arenaRound + 1) + ' de 3', 'arenaLight'];
       if (s.level === 0) {
         if (!f('first')) return ['Lee el diario de tu abuela', 'first'];
-        if (!f('openJournal')) return ['Abre el diario con J o Tab', 'first'];
+        if (!f('openJournal')) return ['Abre el diario de Itzel', 'first'];
         if (!f('practice')) return ['Ilumina la piedra de la polilla', 'practice'];
-        if (!f('practiceDodge')) return ['Esquiva junto a la polilla', 'practice'];
+        if (!f('mothRun')) return ['Corre tras la polilla entre las carpas', 'mothRun'];
+        if (!f('practiceDodge')) return ['Salta junto a la polilla', 'mothRun'];
         if (!f('dawn')) return ['Despierta la estela del alba', 'dawn'];
         return ['Entra en el sendero de la niebla', 'exit0'];
       }
@@ -690,30 +930,36 @@
           ['spiral', 'oeste'],
           ['wing', 'filo']
         ])
-          if (!f(id)) return ['Lee el observatorio del ' + label, id];
+          if (!f(id)) return ['Une las estrellas del observatorio del ' + label, id];
         if (!f('stars')) return ['Ordena el cielo en el círculo de estrellas', 'stars'];
         return ['Desciende hacia la laguna', 'exit1'];
       }
       if (s.level === 2) {
         if (!f('shore')) return ['Lee el cuaderno de ribera', 'shore'];
-        if (!f('reflection')) {
-          if (s.west !== 0) return ['Regula la compuerta de poniente', 'west'];
-          if (s.east !== 1) return ['Regula la compuerta de levante', 'east'];
-          return ['Alinea los reflejos para tender el puente', 'reflection'];
+        if (!f('west')) return ['Gira la rueda para bajar el agua', 'west'];
+        if (!f('east')) {
+          for (const p of Regions.stones) if (!f(p.id)) return ['Salta a la siguiente piedra', p.id];
+          return ['Gira la rueda de la isla', 'east'];
         }
-        if (!f('reeds')) return ['Cruza el puente y escucha los juncos', 'reeds'];
-        if (!f('bells')) return ['Repite el canto en las campanas', 'bells'];
+        if (!f('reflection')) return ['Sube a la balsa para cruzar el canal', 'raft'];
+        if (!f('voiceTrue')) return ['Sigue la voz que ilumina a la polilla', 'voiceTrue'];
+        if (!f('reeds')) return ['Escucha el canto de los juncos', 'reeds'];
+        if (!f('bells')) return ['Repite la melodía en las tres campanas', 'reeds'];
         return ['Alcanza el paso de la cueva', 'exit2'];
       }
       if (!f('doorway')) return ['Lee la libreta de las raíces', 'doorway'];
       if (!f('blockW')) return ['Empuja el bloque occidental hasta su placa', 'blockW'];
+      if (!f('moonShard')) return ['Salta sobre el bloque y recoge el fragmento', 'moonShard'];
       if (!f('blockE')) return ['Empuja el bloque oriental hasta su placa', 'blockE'];
+      if (!f('riverShard')) return ['Recoge la piedra tallada junto al carril', 'riverShard'];
       if (!f('seal')) return ['Abre la puerta de las dos raíces', 'seal'];
+      for (const p of Regions.crystals) if (!f(p.id)) return ['Salta sobre el cristal que canta', p.id];
+      if (!f('mirror')) return ['Orienta el espejo hacia el fragmento', 'mirror'];
+      if (!f('sunShard')) return ['Recoge el fragmento iluminado', 'sunShard'];
       if (!f('summon')) return ['Cruza los pulsos y despierta al Guardián', 'summon'];
-      if (!f('waves')) return ['Resiste las ondas del Guardián', 'summon'];
       if (!f('resW')) return ['Enciende el resonador occidental', 'resW'];
       if (!f('resE')) return ['Enciende el resonador oriental', 'resE'];
-      if (!f('quiz')) return ['Responde a las tres voces del Eco', 'echo'];
+      if (!f('quiz')) return ['Encaja los fragmentos del mural', 'echo'];
       return ['Decide el destino del Eco', 'echo'];
     }
     _walk(x, z) {
@@ -721,7 +967,7 @@
         b = s.bounds;
       x = clip(x, b.minX, b.maxX);
       z = clip(z, b.minZ, b.maxZ);
-      if (s.level === 2 && z < -47.5 && z > -54.5 && (!this._flag('reflection') || Math.abs(x) > 3.7)) return;
+      if (!Regions.walk(this, x, z)) return;
       if (s.level === 3 && !this._flag('seal') && z < -42.5) return;
       if (
         s.level === 3 &&
@@ -731,6 +977,8 @@
       )
         return;
       for (const c of s.collision) {
+        Regions.push(this, c, x, z);
+        if (c.id?.startsWith('block') && (s.jumpTime || s.perchHeight) && s.flags[c.id]) continue;
         const dx = x - c.x,
           dz = z - c.z,
           d = Math.hypot(dx, dz);
@@ -751,6 +999,15 @@
       s.stageTime += elapsed;
       s.invulnerable = Math.max(0, s.invulnerable - elapsed);
       s.confused = Math.max(0, s.confused - elapsed);
+      s.flashPulse = Math.max(0, s.flashPulse - elapsed);
+      s.flashCooldown = Math.max(0, s.flashCooldown - elapsed);
+      if (s.lantern) {
+        s.lampCharge = Math.max(0, s.lampCharge - elapsed * 1.15);
+        if (!s.lampCharge) {
+          s.lantern = false;
+          this.toast('La linterna se apagó', 'Acércate a una fogata para recargarla.');
+        }
+      }
       this.timers.dodge = Math.max(0, this.timers.dodge - elapsed);
       let dx = Number(input.dx) || 0,
         dz = Number(input.dz) || 0;
@@ -765,7 +1022,7 @@
       if (s.dodge > 0) {
         dx = Math.sin(s.angle);
         dz = -Math.cos(s.angle);
-        speed = 13;
+        speed = elapsed > 0 ? (13 * Math.min(s.dodge, elapsed)) / elapsed : 0;
         s.dodge = Math.max(0, s.dodge - elapsed);
       } else if (length > 0.01) {
         dx /= Math.max(1, length);
@@ -782,9 +1039,19 @@
           this.timers.step = s.running ? 0.32 : 0.48;
         }
       }
+      const levelBefore = s.level;
+      Regions.tick(this, elapsed);
+      if (s.level !== levelBefore || this.dialog) return;
       this._creatures(elapsed);
+      if (this.inDialog) return;
       s.trapPulse = s.level === 3 ? (1 + Math.sin(s.stageTime * 2.5)) / 2 : 0;
-      if (s.trapPulse > 0.79 && Math.abs(s.z + 47) < 2.3 && s.dodge <= 0) this.hit(1, 'Pulso de cristal');
+      if (
+        s.trapPulse > 0.79 &&
+        Math.abs(s.z + 47) < 2.3 &&
+        !Regions.crystals.some((p) => Math.hypot(s.x - p.x, s.z - p.z) < p.r) &&
+        s.dodge <= 0
+      )
+        this.hit(1, 'Pulso de cristal');
       this._refresh();
       this.timers.save += elapsed;
       if (this.timers.save >= 4) {
@@ -792,11 +1059,57 @@
         this.timers.save = 0;
       }
     }
+    _discoverCreature(e) {
+      const s = this.state;
+      e.hidden = false;
+      if (s.discoveredBeasts.includes(e.type)) return false;
+      add(s.discoveredBeasts, e.type);
+      const [, name, , weakness] = CREATURES.find(([id]) => id === e.type);
+      this.sound('page');
+      this._open(
+        name,
+        ATTACKS[e.type] + ' ' + weakness,
+        ['Comenzar el reto'],
+        null,
+        'Diario de Itzel · Primer encuentro',
+        'encounter',
+        { creature: e.type }
+      );
+      this.save();
+      return true;
+    }
     _creatures(dt) {
       const s = this.state,
-        [factor] = DIFFICULTY[this.settings.difficulty] || DIFFICULTY.normal;
+        [pace] = DIFFICULTY[this.settings.difficulty] || DIFFICULTY.normal;
       s.tension = 0;
+      s.trueVoice = null;
       for (const e of s.enemy) {
+        const factor = pace * ((s.creatureFailures[e.type] || 0) >= 3 ? 0.72 : 1);
+        if (e.hidden) {
+          if (e.type === 'guardian' && !this.guardianActive) continue;
+          if (e.type === 'madremonte') {
+            if (
+              s.z > -21 ||
+              (this._flag('stars') && s.level < Math.max(...Object.keys(s.visited).map(Number)))
+            )
+              continue;
+            e.x = clip(s.x + Math.sin(s.angle) * 6, -30, 30);
+            e.z = s.z - Math.cos(s.angle) * 6;
+          }
+          if (e.type === 'mohan') {
+            if (!this._flag('west') || s.z > -16 || this._flag('bells')) continue;
+            e.x = 0;
+            e.z = -22;
+            e.active = true;
+          }
+          if (e.type === 'patasola') {
+            if (s.z > -55 || this._flag('voiceTrue') || this._flag('bells')) continue;
+            e.x = s.x - 2;
+            e.z = s.z - 5;
+            this.sound('voices');
+          }
+          if (this._discoverCreature(e)) return;
+        }
         const d = dist(s, e),
           vx = (s.x - e.x) / Math.max(0.01, d),
           vz = (s.z - e.z) / Math.max(0.01, d);
@@ -806,70 +1119,86 @@
         }
         if (e.type === 'madremonte') {
           const looking = -vx * Math.sin(s.angle) + vz * Math.cos(s.angle) > 0.48;
-          e.active = !this._flag('stars') && !looking && !(s.lantern && d < 8) && d < 30;
+          const pursuit = this._flag('stars');
+          s.chaseMist = pursuit;
+          if (pursuit && !e.chasing) {
+            e.chasing = true;
+            e.x = s.x + 2;
+            e.z = s.z + 5;
+            this.toast('La niebla se cierra', 'Corre hacia el portal. Un destello detiene a la Madremonte.');
+            continue;
+          }
+          e.active = !s.inCover && !looking && !(e.stunUntil > s.time) && (pursuit || d < 30);
           if (e.active && d > 1) {
-            e.x += vx * dt * factor * 1.85;
-            e.z += vz * dt * factor * 1.85;
+            const speed = (pursuit ? 4.35 : 1.85) * factor;
+            e.x += vx * dt * speed;
+            e.z += vz * dt * speed;
             e.angle = Math.atan2(vx, -vz);
           }
           if (e.active && d < 1.9) this.hit(1, 'Madremonte');
-          if (!this._flag('stars') && d < 12) s.tension = 0.7;
+          if (d < 12 && !s.inCover) s.tension = 0.7;
         }
         if (e.type === 'mohan') {
-          const phase = (s.stageTime * factor) % 9;
-          e.active = phase > 6.8;
-          if (phase < 0.4 || !Number.isFinite(e.targetX)) {
-            e.targetX = Math.abs(s.z + 40) < 14 ? s.x : 5 + 12 * Math.sin(s.time * 0.3);
-            e.targetZ = Math.abs(s.z + 40) < 14 ? s.z : -40;
-          }
-          e.x = e.targetX;
-          e.z = e.targetZ;
-          e.warning = phase > 4 && !e.active;
-          if (e.warning && dist(s, e) < 7 && !e.warned) {
+          const beat = (e.beat || 0) + dt * factor;
+          e.beat = beat;
+          const p = Regions.stones[Math.floor(beat / 6) % Regions.stones.length];
+          const phase = beat % 6;
+          e.x = p.x;
+          e.z = p.z;
+          e.warning = phase > 2.3 && phase < 4.5 && s.flags.west;
+          e.active = phase >= 4.5 && s.flags.west;
+          s.sunkenStone = e.active ? p.id : '';
+          if (e.warning && !e.warned && dist(s, e) < 9) {
             e.warned = true;
-            this.toast('Ondas en el agua', 'El Mohán va a emerger.');
             this.sound('splash');
+            this.toast('Ondas junto a la piedra', 'Salta antes de que se hunda.');
           }
-          if (phase < 4) e.warned = false;
-          if (e.active && dist(s, e) < 2.7 * factor) this.hit(1, 'El Mohán');
+          if (!e.warning) e.warned = false;
         }
         if (e.type === 'patasola') {
-          e.active = Math.sin(s.stageTime * 0.9 * factor) > 0.7 && !this._flag('bells');
+          const silenced = this._flag('voiceTrue') || this._flag('bells');
+          if (!silenced) s.trueVoice = this._get('voiceTrue');
+          e.beat = (e.beat || 0) + dt * factor;
+          e.active = Math.sin(e.beat * 0.9) > 0.7 && !silenced && !(e.stunUntil > s.time);
           if (e.active && !e.sang && d < 14 * factor && !s.lantern && s.surveys.cauce?.reward !== 0) {
             s.confused = 2.4;
             e.sang = true;
-            this.sound('song');
-            this.toast('Canto de la Patasola', 'Los pasos se invierten. Enciende la linterna.');
+            this.sound('voices');
+            this.toast(
+              'Canto de la Patasola',
+              'Enciende la linterna y acércate a la voz que señala la polilla.'
+            );
           }
           if (!e.active) e.sang = false;
         }
-        if (e.type === 'guardian') this._guardian(dt * factor, e);
+        if (e.type === 'guardian') this._guardian(dt * factor * (s.guardianFailures >= 3 ? 0.72 : 1), e);
       }
     }
     _guardian(dt, e) {
       const s = this.state;
-      e.active = this._flag('summon') && !this._flag('quiz');
+      e.active = this.guardianActive;
       if (!e.active) return;
       s.tension = 0.88;
-      if (this._flag('waves') && this._flag('resW') && this._flag('resE')) {
-        s.bossWave = 0;
-        s.rocks = [];
-        return;
-      }
+      const round = s.arenaRound;
       const prev = s.encounterTime;
       s.encounterTime += dt;
-      const cycle = this._flag('waves') ? 6.4 : 4.8;
-      let phase = s.encounterTime % cycle;
+      const cycle = round === 2 ? 4.2 : 5.5;
+      const phase = s.encounterTime % cycle;
       if (phase < prev % cycle) {
         this.sound('wave');
-        this.toast('Onda de piedra', 'Salta el anillo con una esquiva.');
       }
-      s.bossWave = phase * 6.5;
-      if (Math.abs(dist(e, s) - s.bossWave) < 0.77 && s.dodge <= 0) this.hit(1, 'Onda del Guardián');
+      const speed = round === 2 ? 7.7 : 6.2;
+      s.bossWave = phase * speed;
+      s.secondWave = round > 0 ? Math.max(0, phase - 1.12) * speed : 0;
+      const radius = dist(e, s);
+      for (const wave of [s.bossWave, s.secondWave]) {
+        if (wave > 0 && Math.abs(radius - wave) < 0.65 + dt * speed * 0.5) this.hit(1, 'Onda del Guardián');
+      }
+      if (round !== s.arenaRound || s.encounterTime === 0) return;
       this.timers.rock += dt;
-      if (this.timers.rock > 4.1) {
+      if (round > 0 && this.timers.rock > (round === 2 ? 2.5 : 3.2)) {
         this.timers.rock = 0;
-        s.rocks.push({ x: s.x, z: s.z, t: 1.6 });
+        s.rocks.push({ x: s.x, z: s.z, t: 1.5 });
         this.sound('rock');
       }
       for (const rock of s.rocks) {
@@ -877,16 +1206,36 @@
         if (rock.t <= 0 && dist(s, rock) < 2.1) this.hit(2, 'Golpe de roca');
       }
       s.rocks = s.rocks.filter((r) => r.t > 0);
-      if (!this._flag('waves') && s.encounterTime >= 19.2) {
+      if (round === 2) {
+        this.timers.heat += dt;
+        if (this.timers.heat > 3.8 || !s.hotStone) {
+          this.timers.heat = 0;
+          s.hotStone = { x: s.x + Math.sin(s.angle) * 1.5, z: s.z - Math.cos(s.angle) * 1.5, t: 0 };
+        }
+        s.hotStone.t += dt;
+        if (s.hotStone.t > 1.2 && dist(s, s.hotStone) < 3.3) this.hit(1, 'Piedra encendida');
+      }
+      if (!s.arenaLight || dist(s, s.arenaLight) > 1.6) return;
+      this.sound('tone' + round);
+      s.arenaRound++;
+      Object.assign(s, { encounterTime: 0, bossWave: 0, secondWave: 0, hotStone: null, rocks: [] });
+      this.timers.rock = 2.35;
+      if (s.arenaRound === ARENA_LIGHTS.length) {
         this._mark('waves');
-        s.bossWave = 0;
-        s.rocks = [];
+        s.guardianFailures = 0;
         s.checkpoint = { x: 0, z: -70 };
         s.health = Math.max(6, s.health);
         this.sound('solve');
         this.toast('La piedra se abre', 'Activa los dos resonadores para escuchar su voz.');
-        this.save();
+      } else {
+        this.toast(
+          'Ronda ' + (s.arenaRound + 1) + ' de 3',
+          round === 0
+            ? 'Dos ondas. Sal de las marcas de roca.'
+            : 'La piedra brilla antes de quemar. Sigue la polilla.'
+        );
       }
+      this.save();
     }
     hit(base, source = 'La montaña', ignoreProtection = false) {
       const s = this.state;
@@ -899,7 +1248,19 @@
       s.invulnerable = 2;
       this.sound('damage');
       this.emit('damage', { health: s.health, source });
+      if (
+        source === 'Agua honda' &&
+        this._flag('west') &&
+        !this._flag('east') &&
+        s.discoveredBeasts.includes('mohan') &&
+        Math.abs(s.x) < 6 &&
+        s.z <= -14 &&
+        s.z >= -36
+      ) {
+        s.creatureFailures.mohan = (s.creatureFailures.mohan || 0) + 1;
+      }
       if (s.health <= 0) {
+        if (source === 'Madremonte') s.creatureFailures.madremonte = (s.creatureFailures.madremonte || 0) + 1;
         this.dismiss();
         Object.assign(s, {
           x: s.checkpoint.x,
@@ -911,7 +1272,13 @@
           bossWave: 0,
           rocks: []
         });
-        if (s.level === 3 && this._flag('summon') && !this._flag('waves')) s.encounterTime = 0;
+        if (this.guardianActive) {
+          s.guardianFailures++;
+          Object.assign(s, { x: 0, z: -70, arenaRound: 0, encounterTime: 0, secondWave: 0, hotStone: null });
+          this.timers.rock = 0;
+          this.timers.heat = 0;
+          this._refresh();
+        }
         this.toast('Vuelta al refugio', 'Conservas las páginas, los hallazgos y los acertijos resueltos.');
         this.save();
       }
@@ -929,6 +1296,10 @@
         return true;
       }
       if (action === 'lantern') {
+        if (!s.lantern && !s.lampCharge) {
+          this.toast('Linterna sin luz', 'Recárgala en una fogata.');
+          return false;
+        }
         s.lantern = !s.lantern;
         if (s.lantern) s.confused = 0;
         this.sound('lantern');
@@ -936,12 +1307,37 @@
         this.save();
         return true;
       }
+      if (action === 'flash') {
+        if (s.flashCooldown > 0 || s.lampCharge < 15) {
+          this.toast(
+            s.flashCooldown > 0 ? 'El destello se está preparando' : 'Falta luz en la linterna',
+            s.flashCooldown > 0 ? 'Espera a que el destello vuelva a brillar.' : 'Recárgala en una fogata.'
+          );
+          return false;
+        }
+        s.lampCharge -= 15;
+        if (!s.lampCharge) s.lantern = false;
+        s.flashCooldown = 6;
+        s.flashPulse = 0.55;
+        s.confused = 0;
+        for (const enemy of s.enemy) {
+          if (!enemy.hidden && ['madremonte', 'patasola'].includes(enemy.type) && dist(s, enemy) < 15) {
+            enemy.stunUntil = s.time + 3.5;
+            enemy.active = false;
+          }
+        }
+        this.sound('flash');
+        this.save();
+        return true;
+      }
+      if (s.ride || s.opening) return false;
       if (action === 'dodge') {
         if (this.timers.dodge > 0) return false;
         s.dodge = 0.34;
+        s.jumpTime = 0.34;
         s.invulnerable = Math.max(s.invulnerable, 0.49);
         this.timers.dodge = 0.85;
-        if (s.level === 0 && this._flag('practice') && dist(s, this._get('practice')) < 8) {
+        if (s.level === 0 && this._flag('mothRun') && dist(s, this._get('mothRun')) < 5) {
           this._mark('practiceDodge');
           this.toast('Paso ligero', 'La estela del alba te espera.');
           this.save();
@@ -965,31 +1361,55 @@
       const survey = SURVEYS.find((q) => q.level === s.level);
       if (survey && (survey.id === k || survey.sites.some((p) => p.id === k))) return this._survey(survey, k);
       if (e.type === 'camp') {
+        if (k === 'fire3b' && this.guardianActive) {
+          this.toast('La fogata está apagada', 'Las tres luces de la arena devolverán la lumbre.');
+          return;
+        }
         s.checkpoint = { x: e.x, z: e.z + 1.4 };
-        s.health = Math.min(10, Math.max(6, s.health + 2));
+        s.health = Math.min(this.maxHealth, Math.max(6, s.health + 2));
+        s.lampCharge = 100;
+        s.flashCooldown = 0;
         this._mark(k);
         this.sound('rest');
-        this.toast('Punto de descanso', 'La lumbre devuelve fuerzas. Expedición guardada.');
+        this.toast('Punto de descanso', 'La lumbre devuelve fuerzas y recarga tu linterna.');
         return;
       }
       if (e.type === 'memory') {
         add(s.memories, k);
         const m = MEMORIES.find((m) => m[0] === k);
         this.sound('collect');
-        this._note(m[1], m[2], 'Memoria recuperada · ' + s.memories.length + ' de 6');
+        this._open(
+          m[1],
+          s.memories.length === 6
+            ? 'Las seis voces han teñido tu ruana del verde de la laguna.'
+            : m[2].match(/^[^.]*\.?/)[0],
+          ['Guardar en el diario'],
+          null,
+          'Memoria recuperada · ' + s.memories.length + ' de 6',
+          'item'
+        );
         return;
       }
       if (e.type === 'offering') {
         this._open(
-          'Una figura de oro',
-          'Bajo la tierra aparece una pequeña figura. Itzel dejó un espacio en el cuaderno para dibujarla. Aruna puede conservarla o registrar su forma y dejarla donde la encontró.',
+          FIGURES.find(([id]) => id === k)[1],
+          'Itzel dejó sitio para esta figura. ¿Cómo quieres registrarla?',
           ['Dibujarla y dejarla aquí', 'Guardarla en la mochila'],
           (i) => {
             this._mark(k);
             s.offeringChoices[k] = i === 0 ? 'dibujar' : 'guardar';
             if (i === 1) s.offerings++;
             this.sound('collect');
-            this.toast(i === 0 ? 'Un dibujo en el diario' : 'Ofrenda guardada', 'Aruna anota su decisión.');
+            if (this.figureCount === 3) s.health = Math.min(this.maxHealth, s.health + 2);
+            this.emit('item', {
+              id: k,
+              message:
+                this.figureCount === 3
+                  ? 'Tres figuras registradas · Un corazón más'
+                  : i === 0
+                    ? 'Dibujada en tu diario'
+                    : 'Guardada en tu mochila'
+            });
           },
           'Apuntes de Aruna',
           'choice'
@@ -997,19 +1417,20 @@
         return;
       }
       if (e.type === 'heart' || e.type === 'herb') {
-        if (s.health === 10) {
+        if (s.health >= this.maxHealth) {
           this.toast('Tu vida está completa', 'Podrás volver aquí cuando necesites curarte.');
           return;
         }
         this._mark(k);
-        s.health = Math.min(10, s.health + (e.type === 'heart' ? 4 : 2));
+        s.health = Math.min(this.maxHealth, s.health + (e.type === 'heart' ? 4 : 2));
         this.sound('rest');
         this.toast('Vida recuperada', e.label);
         return;
       }
       if (e.type === 'note') return this._readNote(k);
       if (k.startsWith('exit')) {
-        const allowed = [this._flag('dawn'), this._flag('stars'), this._flag('bells')][s.level];
+        const key = ['', 'Tierra', 'Agua'][s.level];
+        const allowed = key ? s.keys.includes(key) : this._flag('dawn');
         if (!allowed) {
           this.toast('Sendero sellado', s.objective);
           return;
@@ -1032,9 +1453,12 @@
           'El sendero continúa hacia ' +
             TITLES[s.level + 1].toLowerCase() +
             '. Los hallazgos de esta región quedarán en el diario.',
-          ['Continuar el viaje', 'Seguir explorando'],
+          [key ? 'Insertar la llave de ' + key : 'Continuar el viaje', 'Seguir explorando'],
           (i) => {
-            if (i === 0) this._enter(s.level + 1);
+            if (i === 0) {
+              if (key && !this._flag('unlock' + k)) Regions.unlock(this, k);
+              else this._enter(s.level + 1);
+            }
           },
           'Paso de montaña',
           'travel'
@@ -1045,17 +1469,17 @@
         if (!this._flag('openJournal'))
           return this._note(
             'Las marcas del camino',
-            'Abre el diario con J o Tab. Cuando vuelvas a cerrarlo, enciende la linterna con F junto a esta piedra.'
+            'Abre el diario de Itzel. Al cerrarlo, enciende la linterna junto a esta piedra.'
           );
         if (!s.lantern)
           return this._note(
             'Una piedra sin marcas',
-            'La tinta de Itzel solo aparece bajo la luz. Cierra esta página, enciende la linterna con F y vuelve a examinar la piedra.'
+            'La tinta de Itzel solo aparece bajo la luz. Cierra esta página, enciende la linterna y vuelve a examinar la piedra.'
           );
         this._mark(k);
         this._note(
           'Bajo las alas',
-          'El haz descubre una polilla dibujada en oro. Una polilla viva se posa encima. Pulsa espacio cerca de ella para practicar una esquiva. Cada corazón tiene dos mitades.'
+          'El haz descubre una polilla dibujada en oro. Una polilla viva se posa encima. Corre tras ella entre las carpas y salta a su lado. La fogata recarga tu linterna. Su destello fuerte espanta criaturas.'
         );
         return;
       }
@@ -1086,7 +1510,7 @@
         if (this._flag(k))
           return this._note(
             'Un claro en la niebla',
-            'La Madremonte descansa entre los árboles. El paso norte está abierto.'
+            'La llave de Tierra abre el paso norte. Entre la niebla se oyen pasos detrás de ti.'
           );
         if (!['seed', 'spiral', 'wing'].every((id) => this._flag(id)))
           return this._note(
@@ -1096,71 +1520,93 @@
         this._stars();
         return;
       }
-      if (k === 'east' || k === 'west') {
-        if (this._flag('reflection'))
-          return this._note(
-            'El canal en equilibrio',
-            'El reflejo ya sostiene un puente de piedra al centro del canal.'
-          );
-        const levels = ['Bajo', 'Medio', 'Alto'];
-        this._open(
-          e.label,
-          'El agua alcanza el nivel ' +
-            levels[s[k]].toLowerCase() +
-            '. Tres marcas dividen la roca. ¿A qué altura la dejarás?',
-          levels,
-          (i) => {
-            s[k] = i;
-            this.sound('splash');
-            this.toast('Nivel ' + levels[i].toLowerCase(), e.label);
-          },
-          'Ingenio hidráulico',
-          'puzzle'
-        );
-        return;
-      }
-      if (k === 'reflection') {
-        if (this._flag(k))
-          return this._note(
-            'El puente de los reflejos',
-            'Las dos mitades de la luna se cierran sobre el canal. Cruza por las piedras del centro.'
-          );
-        if (s.west !== 0 || s.east !== 1)
-          return this._note(
-            'Dos medias lunas',
-            'El poniente refleja la raíz más baja. El levante roza la marca central. Ajusta ambas compuertas y vuelve a tocar la piedra.'
-          );
+      if (k === 'west' || k === 'east') {
+        if (this._flag(k)) return this.toast('La rueda está fija', s.objective);
+        if (k === 'east' && !this._flag('step3'))
+          return this.toast('La rueda queda fuera de alcance', 'Cruza las tres piedras desde la orilla.');
         this._mark(k);
-        this.sound('solve');
-        this._note(
-          'El agua recuerda',
-          'Los reflejos forman una luna entera. Una hilera de piedras asoma en el centro del canal. En la otra orilla, los juncos cantan.'
+        s[k] = k === 'west' ? 0 : 1;
+        this.sound('splash');
+        return this.toast(
+          k === 'west' ? 'El agua baja' : 'La balsa flota',
+          k === 'west' ? 'Las piedras emergen. Salta desde la orilla.' : 'Sube a la balsa para cruzar.'
         );
+      }
+      if (e.type === 'dock') {
+        if (!s.flags.east) return this.toast('La cuerda está floja', 'Gira la rueda de la isla.');
+        s.flags.raftNorth = k === 'dockN';
+        s.raftZ = s.flags.raftNorth ? Regions.raftNorth : Regions.raftSouth;
+        this.sound('splash');
+        return this.toast('La balsa vuelve al amarre', 'Acércate para subir.');
+      }
+      if (k === 'raft') return Regions.ferry(this);
+      if (e.type === 'voice') {
+        if (k === 'voiceTrue') {
+          this._mark(k);
+          s.confused = 0;
+          this.sound('song');
+          this.toast('El canto de Itzel', 'Los juncos te esperan al norte.');
+        } else {
+          s.creatureFailures.patasola = (s.creatureFailures.patasola || 0) + 1;
+          s.confused = s.lantern ? 0 : s.creatureFailures.patasola >= 3 ? 0.8 : 1.6;
+          this.sound('fail');
+          this.toast('La voz se apaga', 'Busca la voz que hace brillar a la polilla.');
+        }
         return;
       }
-      if (k === 'bells') {
-        if (this._flag(k))
-          return this._note('La orilla en silencio', 'Llevas la llave de Agua. La cueva aguarda al norte.');
-        if (!this._flag('reeds'))
-          return this._note(
-            'Un eco sin principio',
-            'Busca la anotación de Itzel junto a los juncos de la orilla occidental.'
-          );
-        this._bells();
+      if (k === 'reeds') {
+        if (!this._flag('voiceTrue')) return this.toast('Dos voces te llaman', s.objective);
+        this._mark(k);
+        add(s.pages, k);
+        s.toneInput = [];
+        s.tune = { t: 0, last: -1 };
+        return this.toast('Escucha y mira', 'Las campanas se iluminan por turnos.');
+      }
+      if (e.type === 'bell') {
+        if (!this._flag('reeds') || s.tune)
+          return this.toast('Escucha primero', 'Los juncos están entre las tres campanas.');
+        if (this._flag('bells')) return this.sound('tone' + k.slice(-1));
+        const tone = Number(k.slice(-1));
+        s.bellGlow = tone;
+        s.bellTime = 0.65;
+        this.sound('tone' + tone);
+        if (tone !== Regions.melody[s.toneInput.length]) {
+          s.toneInput = [];
+          s.tune = { t: 0, last: -1 };
+          this.sound('fail');
+          return this.toast('Vuelve a escuchar', 'El canto empieza de nuevo.');
+        }
+        s.toneInput.push(tone);
+        if (s.toneInput.length === Regions.melody.length) {
+          this._mark('bells');
+          add(s.keys, 'Agua');
+          this.sound('solve');
+          this._vision('agua', ['Guardar la llave'], null, 'Bachué · Segunda visión');
+        }
         return;
       }
-      if (e.type === 'block') {
-        if (e.done) return this._note('Encaja en la piedra', 'La placa mantiene su luz bajo el bloque.');
-        const sign = k === 'blockW' ? 1 : -1;
-        s.blocks[k] += 3 * sign;
-        this.sound('rock');
-        if (Math.abs(s.blocks[k]) <= 7) {
+      if (e.type === 'shard') {
+        this._mark(k);
+        this.sound('collect');
+        return this.toast(e.label, 'Fragmento del mural recuperado.');
+      }
+      if (e.type === 'mirror') {
+        if (!s.flags.chord3)
+          return this.toast('El haz está dormido', 'Salta sobre los tres cristales cantores.');
+        if (this._flag(k)) return this.toast('Espejo alineado', 'El haz señala la piedra dorada.');
+        s.mirrorTurns = ((s.mirrorTurns || 0) + 1) % 3;
+        this.sound('tone' + s.mirrorTurns);
+        if (s.mirrorTurns === 2) {
           this._mark(k);
           this.sound('solve');
-          this.toast('Placa activada', 'Una raíz de la puerta se ilumina.');
-        } else this.toast('El bloque avanza', 'Sigue su carril y vuelve a empujarlo.');
-        return;
+        }
+        return this.toast(
+          this._flag(k) ? 'El rayo ilumina el fragmento' : 'El rayo gira',
+          'Sigue su reflejo en el suelo.'
+        );
       }
+      if (e.type === 'block')
+        return this.toast('Sigue el carril', 'Camina contra el costado exterior del bloque para empujarlo.');
       if (e.type === 'plate') {
         this.toast(
           e.done ? 'La placa está activa' : 'Una hendidura en la roca',
@@ -1191,23 +1637,15 @@
           this.toast('La cámara del Eco', s.objective);
           return;
         }
-        this._open(
-          'El Guardián de la Montaña',
-          'Las raíces se apartan. Una mano de piedra golpea el suelo. Esquiva los anillos y sal de las marcas de roca antes de que caigan.',
-          ['Sostener la mirada', 'Volver al refugio'],
-          (i) => {
-            if (i === 0) {
-              this._mark(k);
-              s.encounterTime = 0;
-              s.checkpoint = { x: 0, z: -70 };
-              s.invulnerable = 2;
-              this.sound('wave');
-              this.toast('El Guardián despierta', 'Resiste cuatro pulsos de la montaña.');
-            }
-          },
-          'La cámara del Eco',
-          'guardian'
-        );
+        this._mark(k);
+        s.arenaRound = 0;
+        s.encounterTime = 0;
+        s.checkpoint = { x: 0, z: -70 };
+        s.invulnerable = 2;
+        this.sound('wave');
+        const guardian = s.enemy.find((enemy) => enemy.type === 'guardian');
+        guardian.active = true;
+        this._discoverCreature(guardian);
         return;
       }
       if (e.type === 'mechanism') {
@@ -1230,7 +1668,11 @@
           this.toast('El Eco duerme', s.objective);
           return;
         }
-        if (!this._flag('quiz')) this._quiz();
+        if (!this._flag('quiz')) {
+          const missing = ['moonShard', 'riverShard', 'sunShard'].find((id) => !this._flag(id));
+          if (missing) return this.toast('Falta un fragmento', this._get(missing).label);
+          Regions.mural(this);
+        } else if (!this._flag('unlockecho')) Regions.unlock(this, 'echo');
         else this._decision();
       }
     }
@@ -1243,7 +1685,8 @@
         if (has(p.sites, id)) {
           if (this._surveyRest(q, p.reward) === id) {
             s.checkpoint = { x: site.x, z: site.z + 1.4 };
-            s.health = 10;
+            s.health = this.maxHealth;
+            s.lampCharge = 100;
             this.sound('rest');
             this.toast('Punto de descanso', site.name);
             return;
@@ -1323,10 +1766,14 @@
             const rest = q.sites.find((p) => p.id === this._surveyRest(q, i));
             if (rest) {
               s.checkpoint = { x: rest.x, z: rest.z + 1.4 };
-              s.health = 10;
+              s.health = this.maxHealth;
+              s.lampCharge = 100;
             }
             this.sound('solve');
-            this._note('Expediente de campo', q.results[i], q.title + ' · Completa');
+            const prize = SURVEYS.every((survey) => this._flag(survey.id))
+              ? ' Tu linterna alumbra ahora en turquesa.'
+              : '';
+            this._note('Expediente de campo', q.results[i] + prize, q.title + ' · Completa');
           },
           'Una decisión de Aruna',
           'choice'
@@ -1360,11 +1807,11 @@
       const notes = {
         first: [
           'El diario de la abuela',
-          '«La montaña no esconde su tesoro, lo pregunta». La frase es de Itzel. Al margen hay un dibujo de la piedra de la polilla. Muévete con WASD o las flechas, corre con Mayús e interactúa con E. Abre el diario con J o Tab para conservar este camino.'
+          '«La montaña no esconde su tesoro, lo pregunta». La frase es de Itzel. Al margen hay un dibujo de la piedra de la polilla. Abre el diario y busca la piedra donde se posó la polilla.'
         ],
         trail: [
           'Croquis del páramo',
-          'El mapa de Itzel sitúa un observatorio al sur, otro al oeste y el último en el filo norte. Copia sus dibujos. Si entre los frailejones sientes pasos ajenos, vuelve la mirada para detener a la Madremonte.'
+          'El mapa de Itzel sitúa un observatorio al sur, otro al oeste y el último en el filo norte. Une las estrellas para obtener sus piezas. Cruza el barranco por el tronco del centro. Si entre los frailejones sientes pasos ajenos, vuelve la mirada para detener a la Madremonte.'
         ],
         field1: [
           'Margen del herbario',
@@ -1372,19 +1819,15 @@
         ],
         shore: [
           'Cuaderno de ribera',
-          '«En poniente, vacía la poza hasta la marca de la raíz. En levante, conserva la mitad del cielo». La piedra frente al canal reúne las dos mitades del reflejo. El Mohán agita el agua antes de asomar.'
-        ],
-        reeds: [
-          'La canción de los juncos',
-          'Itzel escribió la melodía con palabras. «Una voz baja despierta, una muy alta contesta, la del medio enlaza y la primera vuelve a casa». Grave · Aguda · Media · Grave.'
+          'La rueda de la orilla descubre las piedras. Salta hasta la segunda rueda en la isla. Al girarla, la balsa flotará sobre el canal.'
         ],
         doorway: [
           'La libreta de las raíces',
-          'Las piedras pesadas corren por carriles. Empuja cada una con E hasta su placa. Bajo la segunda raíz, un sello espera tu mano. Más adentro, los cristales golpean el suelo siguiendo el mismo pulso.'
+          'Las piedras pesadas corren por carriles. Camina contra el costado de cada bloque hasta que encaje en su placa. Salta sobre el de poniente para alcanzar la piedra tallada. Bajo la segunda raíz, un sello espera tu mano. Más adentro, los cristales golpean el suelo siguiendo el mismo pulso.'
         ],
         relief: [
           'Inscripción de las tres voces',
-          'En la piedra, Itzel dibujó a Bachué junto a la laguna de Iguaque. Al lado de Chiminigagua trazó un rayo de luz. La silueta del Mohán acompaña a los pescadores del río. Recuerda sus vínculos cuando el Guardián pregunte.'
+          'En la piedra, Itzel dibujó a Bachué junto a la laguna de Iguaque. Al lado de Chiminigagua trazó un rayo de luz. La silueta del Mohán acompaña a los pescadores del río. Sus fragmentos encajan en el mural del fondo.'
         ]
       };
       const n = notes[k];
@@ -1392,7 +1835,7 @@
       add(s.pages, k);
       this._mark(k);
       this.sound('page');
-      if (k === 'reeds') this._playMelody();
+
       const leads = {
         trail: ' Un telar al oeste de esta ladera guarda una ruta de las tejedoras.',
         shore: ' La mesa de aforos al este del embarcadero conserva otro croquis.',
@@ -1402,144 +1845,10 @@
       this._note(n[0], n[1] + (leads[k] || ''), 'Página de campo · Itzel Mendoza');
     }
     _observatory(k) {
-      const entries = {
-        seed: [
-          'Semilla',
-          'Un punto duerme bajo una curva de tierra. «Antes del brote, guardo el bosque entero».',
-          ['Una semilla', 'Una ola', 'Un ala'],
-          0,
-          'El principio del trazo duerme bajo la tierra.'
-        ],
-        spiral: [
-          'Espiral',
-          'La línea gira alrededor de su propio origen. «Doy vueltas sin cerrar nunca el mismo círculo».',
-          ['Una rueda', 'Una espiral', 'Un puente'],
-          1,
-          'El trazo gira sobre sí mismo después de germinar.'
-        ],
-        wing: [
-          'Ave',
-          'Dos puntas abiertas se encuentran sobre la última estrella. «Me alzo del nido y termino el camino».',
-          ['Una rama', 'Un pez', 'Un ave'],
-          2,
-          'El último trazo se eleva sobre la montaña.'
-        ]
-      };
-      const [name, verse, opts, answer, clue] = entries[k];
-      if (this._flag(k)) return this._note('Constelación · ' + name, clue, 'Dibujo de Itzel');
-      this._open(
-        'El dibujo del observatorio',
-        verse + ' ¿Qué figura quiso dibujar Itzel?',
-        opts,
-        (i) => {
-          if (i !== answer) {
-            this.sound('fail');
-            this.toast('El trazo se desvanece', 'Mira de nuevo las formas de la estela.');
-            return;
-          }
-          this._mark(k);
-          this.sound('solve');
-          this._note('Constelación · ' + name, clue, 'Dibujo añadido al diario');
-        },
-        'Observatorio de Itzel',
-        'puzzle'
-      );
+      return Regions.trace(this, k);
     }
     _stars() {
-      const s = this.state,
-        n = s.starInput.length;
-      this._open(
-        'El círculo de las estrellas',
-        'Trazo ' + (n + 1) + ' de 3. «Lo que duerme bajo tierra gira al crecer y por fin alza el vuelo».',
-        SYMBOLS,
-        (i) => {
-          if (i !== STAR_ORDER[n]) {
-            s.starInput = [];
-            this.sound('fail');
-            this.toast('El cielo se desordena', 'Vuelve a empezar por el dibujo que guarda el bosque.');
-            return;
-          }
-          s.starInput.push(i);
-          this.sound('tone' + n);
-          if (s.starInput.length < 3) return this._stars();
-          this._mark('stars');
-          add(s.keys, 'Tierra');
-          this.sound('solve');
-          this._vision('tierra', ['Guardar la llave'], null, 'Bachué · Primera visión');
-        },
-        'Constelaciones · ' + n + ' / 3',
-        'puzzle'
-      );
-    }
-    _playMelody() {
-      this.emit('melody', { notes: [...MELODY], labels: MELODY.map((i) => TONES[i]) });
-    }
-    _bells() {
-      const s = this.state,
-        n = s.toneInput.length;
-      this._open(
-        'El canto de la orilla',
-        'Nota ' +
-          (n + 1) +
-          ' de 4. Las tres campanas contestan a los juncos.' +
-          (n ? ' Ya tocaste ' + s.toneInput.map((i) => TONES[i]).join(' · ') + '.' : ''),
-        [...TONES, 'Escuchar el motivo'],
-        (i) => {
-          if (i === 3) {
-            this._playMelody();
-            this._open(
-              'El motivo de los juncos',
-              'Grave · Aguda · Media · Grave',
-              ['Volver a las campanas'],
-              () => this._bells(),
-              'Transcripción de la melodía',
-              'puzzle'
-            );
-            return;
-          }
-          this.sound('tone' + i);
-          if (i !== MELODY[n]) {
-            s.toneInput = [];
-            this.sound('fail');
-            this.toast('El eco se pierde', 'Las notas están transcritas en el diario.');
-            return;
-          }
-          s.toneInput.push(i);
-          if (s.toneInput.length < 4) return this._bells();
-          this._mark('bells');
-          add(s.keys, 'Agua');
-          this.sound('solve');
-          this._vision('agua', ['Guardar la llave'], null, 'Bachué · Segunda visión');
-        },
-        'Patrón de sonido · ' + n + ' / 4',
-        'puzzle'
-      );
-    }
-    _quiz() {
-      const s = this.state,
-        q = QUESTIONS[s.question];
-      this._open(
-        'La voz de la montaña',
-        q[0],
-        q[1],
-        (i) => {
-          if (i !== q[2]) {
-            this.hit(1, 'Pregunta del Guardián', true);
-            this.sound('fail');
-            this.toast('La piedra guarda silencio', 'Relee el diario y vuelve a probar.');
-            return;
-          }
-          s.question++;
-          this.sound('tone' + (s.question - 1));
-          if (s.question < QUESTIONS.length) return this._quiz();
-          this._mark('quiz');
-          add(s.keys, 'Memoria');
-          this.sound('solve');
-          this._vision('memoria', ['Escuchar el Eco'], null, 'Bachué · Tercera visión');
-        },
-        'El Guardián · Voz ' + (s.question + 1) + ' de 3',
-        'guardian'
-      );
+      return Regions.wheel(this);
     }
     _decision() {
       const s = this.state,
@@ -1575,6 +1884,7 @@
               if (j === 1) return this._decision();
               s.ended = id;
               s.decision = id;
+              add(s.endings, id);
               s.finished = true;
               this.sound('ending');
               this.save();
@@ -1592,17 +1902,17 @@
       const words = {
         devolver: [
           'El canto de la montaña',
-          'Aruna devuelve el Eco a la laguna. Bachué moja los dedos de la muchacha. Con las manos vacías, Aruna todavía oye cantar el agua. Cada familia conserva su propia voz y el páramo vuelve a beber. En el cuaderno queda una página para quien venga después.',
+          'Aruna devuelve el Eco a la laguna. La polilla se despide rozándole la mejilla y vuela hasta unirse a las luces del agua. En cada orilla, una familia vuelve a oír su propia voz. Aruna guarda en el cuaderno el hilo rojo que le dejó Itzel.',
           'Vas a confiar las voces a la montaña.'
         ],
         guardar: [
           'El peso del oro',
-          'Aruna cierra las manos sobre el Eco. Bachué espera en la orilla hasta que la linterna desaparece. En la ciudad todos quieren oírlo, pero cada vez que lo muestra una voz se apaga. Una noche Aruna descubre que ya nadie recuerda el nombre de la quebrada.',
+          'Aruna cierra las manos sobre el Eco. La polilla de Itzel se recoge entre sus dedos y su luz se apaga poco a poco. En la ciudad todos quieren oír las voces. Una noche Aruna intenta tararear la canción de su abuela y le falta la última nota.',
           'Vas a llevar el Eco contigo, lejos de la laguna.'
         ],
         reunir: [
           'Donde vuelven las voces',
-          'Aruna enlaza las seis memorias. Bachué aparta las raíces e Itzel sale de la cámara interior, donde había elegido cuidar los relatos mientras el pacto dormía. Abuela y nieta devuelven juntas las voces a sus comunidades. La laguna refleja dos figuras que regresan a casa.',
+          'Aruna enlaza las seis memorias. La polilla atraviesa las raíces y se posa sobre el corazón de Itzel. Su luz vuelve a ella. La abuela sale viva de la cámara y abraza a Aruna. Mientras bajan juntas a la laguna, cada una canta un verso de su canción.',
           'Vas a enlazar los seis recuerdos y escuchar la voz que falta.'
         ]
       };
@@ -1632,11 +1942,28 @@
         trail: [
           'Itzel dejó su croquis al principio del camino.',
           'Desde la entrada sigue recto hacia el norte.',
-          'Examina el cuaderno de la primera ladera con E o con el botón de interacción.'
+          'Acércate al cuaderno de la primera ladera y ábrelo.'
         ],
-        seed: ['Hay algo vivo bajo la tierra.', 'Un bosque cabe en su principio.', 'Elige Una semilla.'],
-        spiral: ['Sigue la curva.', 'Gira sobre su origen.', 'Elige Una espiral.'],
-        wing: ['Mira hacia el cielo.', 'El último trazo tiene alas.', 'Elige Un ave.'],
+        mothRun: [
+          'La polilla vuela entre las carpas.',
+          'Síguela corriendo hasta que se pose.',
+          'Cuando la alcances, da un salto con el botón de esquiva.'
+        ],
+        seed: [
+          'La primera pieza duerme en las estrellas.',
+          'Toca la luz que palpita.',
+          'Sigue el contorno hasta cerrarlo.'
+        ],
+        spiral: [
+          'Busca el observatorio al oeste.',
+          'Sigue la luz desde el centro.',
+          'Une sus estrellas para sacar la espiral.'
+        ],
+        wing: [
+          'Cruza el barranco por el tronco central.',
+          'Busca el observatorio en el filo oriental.',
+          'Sigue cada destello para dibujar las alas.'
+        ],
         stars: [
           'El cielo cuenta un crecimiento.',
           'Lo enterrado despierta, gira y vuela.',
@@ -1653,29 +1980,39 @@
           'Lee el cuaderno de ribera en el sendero central antes de visitar las compuertas.'
         ],
         west: [
-          'La raíz señala la marca.',
-          'La poza de poniente debe vaciarse.',
-          'Elige Bajo en poniente y Medio en levante.'
+          'La rueda de madera controla la poza.',
+          'Búscala en la orilla sur.',
+          'Gira la rueda para descubrir las piedras.'
         ],
         east: [
-          'Compara las dos orillas.',
-          'Levante guarda la mitad del cielo.',
-          'Elige Medio en la compuerta de levante.'
+          'La segunda rueda está en la isla.',
+          'Apunta a la isla desde la última piedra.',
+          'Gira la rueda para poner la balsa a flote.'
         ],
-        reflection: [
-          'Acerca ambas mitades del reflejo.',
-          'Toca la piedra frente al canal.',
-          'Ajusta poniente al nivel bajo y levante al medio. Interactúa con la piedra y cruza por el centro.'
+        raft: [
+          'Los juncos crecen al norte.',
+          'La balsa espera en el borde de la isla.',
+          'Sube a la balsa con la acción de interacción.'
         ],
         reeds: [
-          'La voz nace en los juncos.',
-          'El cuaderno está en la otra orilla, al oeste.',
-          'Cruza por x=0, avanza al norte y gira hacia los juncos del oeste.'
+          'Los juncos y las campanas están juntos.',
+          'Escucha las cuatro notas y mira cuál se enciende.',
+          'Puedes volver a tocar los juncos antes de empezar tu turno.'
         ],
-        bells: [
-          'La última nota vuelve al principio.',
-          'La segunda voz es la más alta.',
-          'Toca Grave → Aguda → Media → Grave.'
+        voiceTrue: [
+          'Dos voces se oyen en la ribera.',
+          'Sigue la polilla cuando sus alas brillen.',
+          'Toca la voz occidental junto a los juncos.'
+        ],
+        moonShard: [
+          'Hay una piedra tallada en lo alto.',
+          'El bloque se alinea con tu fragmento.',
+          'Salta sobre el bloque de poniente y recoge la pieza.'
+        ],
+        mirror: [
+          'El cuarzo refleja la luz.',
+          'Hay un fragmento al lado derecho del espejo.',
+          'Gira el espejo hasta iluminar el fragmento.'
         ],
         exit2: [
           'El agua desvela una hendidura en la montaña.',
@@ -1690,12 +2027,12 @@
         blockW: [
           'La piedra sigue un surco.',
           'La placa está hacia el centro de la galería.',
-          'Acércate al bloque occidental. Pulsa E para empujarlo, síguelo y repite tres veces.'
+          'Sitúate al oeste del bloque y camina hacia la placa.'
         ],
         blockE: [
           'Hay dos raíces en la puerta.',
           'Repite la maniobra en la galería oriental.',
-          'Empuja tres veces el bloque oriental siguiendo su carril.'
+          'Empuja desde el extremo oriental caminando hacia el centro de la galería.'
         ],
         seal: [
           'Las raíces llegan a un umbral.',
@@ -1705,35 +2042,41 @@
         summon: [
           'La montaña espera más allá del umbral.',
           'Cruza el pulso de cristal cuando se apague y sigue por el centro.',
-          'Desde la última lumbre acércate al altar, examínalo y elige Sostener la mirada.'
+          'Desde la última lumbre, acércate al altar y toca la piedra para despertar al Guardián.'
         ],
         resW: [
           'El Guardián responde al eco de la piedra.',
           'Busca el resonador del lado donde cae el sol.',
-          'Ve al oeste de la cámara, esquiva las ondas que queden y activa el resonador con la acción de interacción.'
+          'Tras tocar las tres luces, ve al oeste de la cámara y activa el resonador.'
         ],
         resE: [
           'Hace falta otra voz para abrir la coraza.',
           'El segundo resonador está en el lado del amanecer.',
-          'Cruza hacia el resonador oriental y actívalo. Las ondas cesarán al quedar ambos encendidos.'
+          'Activa el resonador oriental. Los dos juntos despiertan el mural del Eco.'
         ],
         echo: [
           'El diario conserva los nombres.',
           'Relaciona a Bachué con su laguna, a Chiminigagua con la luz y al Mohán con los ríos.',
-          'Responde Iguaque → Chiminigagua → El Mohán.'
+          'Une cada fragmento al paisaje cuyo relieve completa.'
         ]
       };
       if (s.level === 0 && this._flag('first') && !this._flag('openJournal'))
         return [
           'El diario lleva la marca de Itzel.',
           'Abre el cuaderno que acabas de encontrar.',
-          'Pulsa J, Tab o el botón del diario.'
+          'Abre el mapa con el botón del diario.'
+        ];
+      if (k?.startsWith('chord'))
+        return [
+          'Tres cristales conducen la luz.',
+          'Salta sobre el cristal señalado por la polilla.',
+          'Quédate sobre el cristal al aterrizar hasta que suene su nota.'
         ];
       if (k === 'practice' && this._flag('practice'))
         return [
           'Las alas de la polilla marcan el ritmo.',
           'Prueba tu paso de esquiva a pocos metros de la piedra.',
-          'Acércate a la polilla y pulsa espacio o el botón de esquiva.'
+          'Acércate a la polilla y salta junto a ella.'
         ];
       if (k === 'exit0' && this.practiceOnly)
         return [
@@ -1741,11 +2084,11 @@
           'Sigue hasta el arco norte.',
           'Examina el arco y elige Regresar a la expedición.'
         ];
-      if (k === 'summon' && this._flag('summon'))
+      if (k === 'arenaLight')
         return [
           'Las ondas nacen a los pies del Guardián.',
           'Cruza cada anillo con una esquiva y sal de las marcas que anuncian roca.',
-          'Mantente en movimiento dentro de la cámara y esquiva al pasar cada onda. Tras cuatro pulsos se abrirá la coraza.'
+          'Sigue la polilla y pisa la luz dorada en cada ronda. Al tocar la tercera se abrirá la coraza.'
         ];
       if (k === 'echo' && this._flag('quiz'))
         return [
@@ -1757,7 +2100,7 @@
         byTarget[k] || [
           'Sigue la marca de tu objetivo.',
           'La brújula te orienta hacia el siguiente hito.',
-          'Acércate a ' + (s.target ? s.target.label : 'la marca') + ' y pulsa E.'
+          'Acércate a ' + (s.target ? s.target.label : 'la marca') + ' y usa el botón de interacción.'
         ]
       );
     }
@@ -1772,15 +2115,16 @@
         lines = this._hintLines();
       const reached = Math.max(s.level, ...Object.keys(s.visited).map(Number));
       const clues = LORE.slice(0, reached + 1).map(([title, text]) => ({ title, text }));
+      for (const [title, text] of Object.entries(s.fieldNotes)) clues.push({ title, text, author: 'itzel' });
       const extra = {
         seed: ['Semilla', 'El primer trazo guarda un bosque bajo tierra.'],
         spiral: ['Espiral', 'El segundo gira al brotar.'],
         wing: ['Ave', 'El último alza el vuelo.'],
-        shore: [
-          'Compuertas',
-          '«En poniente, vacía la poza hasta la raíz. En levante, conserva la mitad del cielo».'
+        shore: ['Compuertas', 'La primera rueda descubre las piedras. La segunda pone a flote la balsa.'],
+        reeds: [
+          'Canción de los juncos',
+          'Cuatro voces de bronce junto al agua. Toca los juncos para volver a oírlas.'
         ],
-        reeds: ['Canción de los juncos', 'Grave · Aguda · Media · Grave.'],
         relief: ['Los tres vínculos', 'Bachué e Iguaque. Chiminigagua y la luz. El Mohán y los ríos.']
       };
       Object.entries(extra).forEach(([k, [title, text]]) => {
@@ -1878,8 +2222,8 @@
           marker.label = 'Refugio · ' + marker.label;
         }
       }
-      if (s.level === 2 && visited.some((p) => dist(p, { x: 6, z: -40 }) < 12))
-        markers.push({ id: 'danger', type: 'danger', label: 'Aguas del Mohán', x: 6, z: -40 });
+      if (s.level === 2 && s.discoveredBeasts.includes('mohan'))
+        markers.push({ id: 'danger', type: 'danger', label: 'Aguas del Mohán', x: 0, z: -26 });
       if (s.level === 3 && visited.some((p) => Math.abs(p.z + 47) < 10))
         markers.push({ id: 'danger', type: 'danger', label: 'Pulsos de cristal', x: 0, z: -47 });
       return {
@@ -1893,12 +2237,17 @@
         },
         clues,
         handwriting,
-        bestiary: CREATURES.slice(0, [1, 2, 4, 5][reached]).map(([id, name, legend, weakness]) => ({
-          id,
-          name,
-          legend,
-          weakness
-        })),
+        bestiary: CREATURES.map(([id, name, legend, weakness]) => {
+          const found = id === 'moth' || s.discoveredBeasts.includes(id);
+          return {
+            id,
+            found,
+            name: found ? name : '?',
+            legend: found ? legend : '',
+            attack: found ? ATTACKS[id] : '',
+            weakness: found ? weakness : ''
+          };
+        }),
         memories: MEMORIES.map(([id, title, text]) => ({
           id,
           title: has(s.memories, id) ? title : 'Memoria por encontrar',
@@ -1908,11 +2257,14 @@
         inventory: { keys: [...s.keys], offerings: s.offerings, pages: s.pages.length },
         hint: {
           step: s.hintStep,
-          text: s.hintStep ? lines[s.hintStep - 1] : 'Las notas guardan tres pistas, de menor a mayor detalle.'
+          text: s.hintStep
+            ? lines[s.hintStep - 1]
+            : 'Las notas guardan tres pistas, de menor a mayor detalle.'
         }
       };
     }
   }
+  Object.assign(AndesGame,{coves:Regions.coves, stones:Regions.stones, terrainAt:Regions.terrainAt});
   AndesGame.MEMORY_COUNT = MEMORIES.length;
   AndesGame.LEVELS = TITLES;
   host.AndesGame = AndesGame;

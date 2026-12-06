@@ -29,8 +29,9 @@
   const sound = new AndesAudio();
   const panorama = new AndesPanorama(by('panorama'));
   const game = new AndesGame({ onEvent: receive });
-  const keys = new Set(),
-    directions = new Set();
+  const keys = new Set();
+  const navigation = AndesNavigation.controls(by('world'), by('touch-pad'), () => playing && !panel);
+  const compassTicks = Array.from(document.querySelectorAll('#compass [data-heading]'));
   let world = null,
     playing = false,
     panel = '',
@@ -38,8 +39,6 @@
     returnFocus = null,
     scene = 0,
     tab = 'Mapa',
-    debug = false,
-    collision = false,
     lastEnding = null;
   let t = 0,
     last = performance.now(),
@@ -106,8 +105,10 @@
     by('home').hidden = value;
     by('hud').hidden = !value;
     by('pause').hidden = !value;
+    navigation.run = false;
+    navigation.yaw = 0;
     keys.clear();
-    directions.clear();
+    navigation.reset();
     if (!value) {
       by('screen-name').textContent = 'Menú principal';
       by('footer-location').textContent = 'Cordillera Oriental';
@@ -197,7 +198,42 @@
     typing = 0;
     completeText = null;
   }
+  function stopReading() {
+    if (window.speechSynthesis?.speaking || window.speechSynthesis?.pending) window.speechSynthesis.cancel();
+  }
+  function readPanel() {
+    const synth = window.speechSynthesis;
+    const button = by('read-aloud');
+    if (!synth || !window.SpeechSynthesisUtterance) {
+      brief('Lectura en voz alta', 'Este navegador no tiene una voz disponible.');
+      return;
+    }
+    if (synth.speaking || synth.pending) {
+      stopReading();
+      button.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    if (completeText) completeText();
+    const source =
+      panel === 'dialog' && game.dialog && game.dialog.data.kind !== 'encounter'
+        ? [game.dialog.data.title, game.dialog.data.text, ...game.dialog.data.choices].join('. ')
+        : modal.innerText;
+    const utterance = new SpeechSynthesisUtterance(source);
+    utterance.lang = 'es-CO';
+    const voices = synth.getVoices().filter((v) => /^es\b/i.test(v.lang));
+    const voice = voices.find((v) => v.localService) || voices[0];
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => button.setAttribute('aria-pressed', 'false');
+    utterance.onerror = (event) => {
+      button.setAttribute('aria-pressed', 'false');
+      if (!['canceled', 'interrupted'].includes(event.error))
+        brief('Lectura en voz alta', 'No se pudo iniciar la voz en este navegador.');
+    };
+    button.setAttribute('aria-pressed', 'true');
+    synth.speak(utterance);
+  }
   function closeModal() {
+    stopReading();
     cancelTyping();
     const was = panel;
     panel = '';
@@ -206,7 +242,7 @@
     modal.replaceChildren();
     modal.className = '';
     keys.clear();
-    directions.clear();
+    navigation.reset();
     if (was === 'dialog' && game.inDialog) game.dismiss();
     if (playing) {
       by('world').focus({ preventScroll: true });
@@ -227,8 +263,9 @@
   function openPanel(id, title, kicker = '', parent = '') {
     if (!panel) returnFocus = document.activeElement;
     cancelTyping();
+    stopReading();
     keys.clear();
-    directions.clear();
+    navigation.reset();
     panel = id;
     returnPanel = parent;
     layer.hidden = false;
@@ -238,12 +275,15 @@
     modal.innerHTML =
       '<button type="button" class="icon-button modal-close" aria-label="Cerrar">' +
       icon('x') +
+      '</button><button type="button" id="read-aloud" class="icon-button" aria-label="Leer en voz alta" aria-pressed="false" title="Leer en voz alta">' +
+      icon('audio') +
       '</button><div class="overline">' +
       esc(kicker) +
       '</div><h2 id="modal-title">' +
       esc(title) +
       '</h2>';
     $('.modal-close').onclick = back;
+    by('read-aloud').onclick = readPanel;
     $('.modal-close').focus({ preventScroll: true });
   }
   function append(html) {
@@ -320,21 +360,44 @@
   }
   function help(parent = '') {
     openPanel('help', 'Cómo jugar', 'Guía de campo', parent);
-    const binds = [
-      ['Caminar', ['W A S D', '↑ ← ↓ →']],
-      ['Correr mientras caminas', ['Mayús']],
-      ['Interactuar', ['E']],
-      ['Diario y mapa', ['J', 'Tab']],
-      ['Encender la linterna', ['F']],
-      ['Esquivar', ['Espacio']],
-      ['Pausa', ['Esc']]
-    ];
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const binds = touch
+      ? [
+          ['Caminar', ['Mueve la palanca izquierda']],
+          ['Correr', ['Empújala hasta el borde']],
+          ['Girar la cámara', ['Desliza sobre el paisaje']],
+          ['Centrar la cámara', ['Toca la mira']],
+          ['Interactuar', ['Toca la mano']],
+          ['Diario y mapa', ['Toca el libro o el mapa']],
+          ['Linterna y destello', ['Farol y destello']],
+          ['Saltar o esquivar', ['Toca el viento']],
+          ['Pausa', ['Toca Ⅱ']]
+        ]
+      : [
+          ['Caminar', ['W A S D', '↑ ← ↓ →']],
+          ['Activar o desactivar carrera', ['R']],
+          ['Correr mientras mantienes la tecla', ['Shift (⇧)']],
+          ['Girar la cámara', ['Arrastrar con el ratón']],
+          ['Centrar detrás de Aruna', ['C']],
+          ['Interactuar', ['E']],
+          ['Diario y mapa', ['J', 'Tab']],
+          ['Encender la linterna', ['F']],
+          ['Destello de la linterna', ['G']],
+          ['Saltar o esquivar', ['Espacio']],
+          ['Pausa', ['Esc']]
+        ];
     append(
       '<p>Sigue los trazos de Itzel, reúne las tres llaves y descubre qué guarda el Eco de Bachué.</p><dl class="control-list">' +
         binds
           .map(
             ([label, ks]) =>
-              '<dt>' + label + '</dt><dd>' + ks.map((k) => '<kbd>' + k + '</kbd>').join('') + '</dd>'
+              '<dt>' +
+              label +
+              '</dt><dd>' +
+              ks
+                .map((k) => (touch ? '<span class="gesture">' + k + '</span>' : '<kbd>' + k + '</kbd>'))
+                .join('') +
+              '</dd>'
           )
           .join('') +
         '</dl><p class="fine" style="margin-top:12px">Acércate a los objetos para leer su nombre. Las fogatas devuelven vida y fijan tu punto de regreso. El diario ofrece tres grados de ayuda.</p>'
@@ -349,6 +412,35 @@
   }
   function dialogue(data) {
     openPanel('dialog', data.title, data.kicker || 'Diario de Itzel');
+    if (data.kind === 'encounter') {
+      const beast = game.journal().bestiary.find((entry) => entry.id === data.creature);
+      if (beast) {
+        modal.className = 'journal first-encounter';
+        append(
+          '<div class="journal-content">' +
+            beastArticle(beast) +
+            '</div><div class="modal-actions" id="choices"></div>'
+        );
+        const start = document.createElement('button');
+        start.className = 'modal-action primary';
+        start.textContent = data.choices[0];
+        start.onclick = () => choose(0);
+        by('choices').append(start);
+        start.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (window.AndesPuzzles?.render(data, modal, choose)) return;
+    const item =
+      data.kind === 'item'
+        ? game.state.memories.at(-1)
+        : data.kind === 'vision' && game.state.vision?.id !== 'umbral'
+          ? 'key'
+          : game.collection().find((entry) => entry.group === 'Figuras de oro' && entry.name === data.title)
+              ?.id;
+    if (data.kind === 'vision' && game.state.vision?.id === 'memoria')
+      append(AndesFieldGuide.mothScene('memoria', beastPaths.moth));
+    else if (item) append('<div class="find-illustration">' + AndesFieldGuide.drawing(item) + '</div>');
     append('<p class="dialog-text"></p><div class="modal-actions" id="choices"></div>');
     if (data.kind === 'vision') layer.className = 'vision';
     const el = $('.dialog-text');
@@ -370,7 +462,8 @@
     data.choices.forEach((label, i) => {
       const b = document.createElement('button');
       b.className = 'choice';
-      b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + esc(label);
+      const glyph = AndesFieldGuide.choiceGlyph(label);
+      b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + (glyph ? AndesFieldGuide.drawing(glyph) : '') + esc(label);
       b.onclick = () => choose(i);
       by('choices').append(b);
     });
@@ -379,6 +472,7 @@
     if (!game.inDialog || !Number.isInteger(i) || i < 0 || i >= game.dialog.data.choices.length) return;
     // Release the old overlay before the simulation emits the next question.
     cancelTyping();
+    stopReading();
     panel = '';
     layer.hidden = true;
     modal.replaceChildren();
@@ -397,6 +491,135 @@
     guardian:
       'm6 42 1-14 5-10 4 1-1-8 8-6 10 5-1 8 5-1 6 11 1 13-8 1-3-14-2 15H17l-2-15-3 15ZM19 14l4 2m3 0 4-2'
   };
+  function beastArticle(b) {
+    const silhouette =
+      '<svg viewBox="0 0 48 48" class="beast-portrait' +
+      (b.found ? '' : ' unknown') +
+      '" aria-hidden="true"><path d="' +
+      beastPaths[b.id] +
+      '"/></svg>';
+    if (!b.found)
+      return (
+        '<article class="beast unknown">' +
+        silhouette +
+        '<div><h3>?</h3><p>Encuentro por descubrir</p></div></article>'
+      );
+    return (
+      '<article><header class="beast">' +
+      silhouette +
+      '<h3>' +
+      esc(b.name) +
+      '</h3></header><p>' +
+      esc(b.legend) +
+      '</p>' +
+      (b.id === 'moth'
+        ? '<p>' + esc(b.weakness) + '</p>'
+        : '<div class="encounter-lessons">' +
+          [
+            [false, 'Cómo ataca', b.attack],
+            [true, 'Cómo responder', b.weakness]
+          ]
+            .map(
+              ([response, title, text]) =>
+                '<figure>' +
+                AndesFieldGuide.lesson(b.id, beastPaths[b.id], response) +
+                '<figcaption><b>' +
+                title +
+                '</b>' +
+                esc(text) +
+                '</figcaption></figure>'
+            )
+            .join('') +
+          '</div>') +
+      '</article>'
+    );
+  }
+  function album(area) {
+    const entries = game.collection();
+    for (const group of ['Llaves', 'Memorias', 'Figuras de oro']) {
+      const items = entries.filter((entry) => entry.group === group);
+      const section = document.createElement('section');
+      section.className = 'album-section';
+      section.innerHTML =
+        '<h3>' +
+        group +
+        ' <small>' +
+        items.filter((entry) => entry.found).length +
+        ' / ' +
+        items.length +
+        '</small></h3><div class="album-grid">' +
+        items
+          .map((entry) => {
+            const art = AndesFieldGuide.drawing(entry.id, !entry.found);
+            return entry.found
+              ? '<details><summary>' +
+                  art +
+                  '<span>' +
+                  esc(entry.name) +
+                  '</span></summary><p>' +
+                  esc(entry.story) +
+                  '</p><p class="item-use">' +
+                  esc(entry.use) +
+                  '</p></details>'
+              : '<div class="undiscovered">' + art + '<span>Por descubrir</span></div>';
+          })
+          .join('') +
+        '</div>';
+      area.append(section);
+    }
+    const work = game.fieldwork();
+    const surveys = work.filter((entry) => entry.completed).length;
+    area.insertAdjacentHTML(
+      'beforeend',
+      '<section class="album-section"><h3>Investigaciones <small>' +
+        surveys +
+        ' / 3</small></h3><div class="album-grid">' +
+        work
+          .map((entry) =>
+            entry.opened
+              ? '<details><summary>' +
+                AndesFieldGuide.drawing('glass') +
+                '<span>' +
+                esc(entry.title) +
+                '</span></summary><p>' +
+                (entry.completed ? esc(entry.result) : entry.sites + ' de 3 indicios estudiados.') +
+                '</p></details>'
+              : '<div class="undiscovered">' +
+                AndesFieldGuide.drawing('glass', true) +
+                '<span>Por descubrir</span></div>'
+          )
+          .join('') +
+        '</div></section>'
+    );
+    const badges = [
+      ['Un lugar en la memoria', game.state.memories.length, 6, 'Ruana verde laguna'],
+      ['Ojos de orfebre', game.figureCount, 3, 'Un corazón más'],
+      ['Cartógrafa de los Andes', surveys, 3, 'Linterna turquesa']
+    ];
+    area.insertAdjacentHTML(
+      'beforeend',
+      '<section class="album-section"><h3>Logros</h3>' +
+        badges
+          .map(
+            ([title, n, total, prize]) =>
+              '<div class="journal-award' +
+              (n === total ? ' earned' : '') +
+              '">' +
+              icon(n === total ? 'sun' : 'spark') +
+              '<span><b>' +
+              title +
+              '</b><small>' +
+              prize +
+              '</small></span><span>' +
+              n +
+              ' / ' +
+              total +
+              '</span></div>'
+          )
+          .join('') +
+        '</section>'
+    );
+  }
   function journal(which = tab) {
     tab = which;
     const data = game.journal();
@@ -405,7 +628,7 @@
       'journal ' + ['', '', 'laguna', 'cueva'][game.state.level] + ' ink-' + data.handwriting.style;
     append(
       '<div class="journal-tabs" role="tablist">' +
-        ['Mapa', 'Pistas', 'Bestiario', 'Memorias']
+        ['Mapa', 'Pistas', 'Bestiario', 'Objetos']
           .map(
             (k) =>
               '<button role="tab" aria-selected="' + (k === tab) + '" data-tab="' + k + '">' + k + '</button>'
@@ -427,13 +650,42 @@
         esc(game.state.objective) +
         '</h3><p>' +
         esc(targetDirection()) +
-        '</p><div class="map-legend">▲ Aruna &nbsp; ◆ Hito &nbsp; × Peligro</div><ul>' +
+        '</p><div class="map-legend">▲ Aruna &nbsp; ◈ Objetivo &nbsp; ● Hito &nbsp; <span style="color:#8a4139">●</span> Peligro</div><ul>' +
         data.map.markers
           .slice(-4)
           .map((m) => '<li>' + esc(m.label) + '</li>')
           .join('') +
         '</ul></div></div>';
       drawMap(data.map);
+      const camps = game.camps();
+      if (camps.length && !game.finished && !game.practice) {
+        const travel = document.createElement('div');
+        travel.className = 'travel-camps';
+        travel.innerHTML =
+          '<h3>Viajar a una fogata</h3>' +
+          (game.guardianActive
+            ? '<p>Las fogatas se encenderán al terminar el combate.</p>'
+            : camps
+                .map(
+                  (p) =>
+                    '<button type="button" class="sub-action" data-camp="' +
+                    esc(p.id) +
+                    '">' +
+                    icon('lamp') +
+                    '<span>' +
+                    esc(p.label) +
+                    '<small>' +
+                    esc(p.region) +
+                    '</small></span></button>'
+                )
+                .join(''));
+        travel.querySelectorAll('[data-camp]').forEach((button) => {
+          button.onclick = () => {
+            if (game.travelToCamp(button.dataset.camp)) closeModal();
+          };
+        });
+        area.append(travel);
+      }
     } else if (tab === 'Pistas') {
       area.innerHTML =
         '<article><div class="overline">Ayuda · ' +
@@ -454,39 +706,9 @@
           journal('Pistas');
         };
     } else if (tab === 'Bestiario') {
-      area.innerHTML = data.bestiary
-        .map(
-          (b) =>
-            '<article class="beast"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="' +
-            beastPaths[b.id] +
-            '"/></svg><div><h3>' +
-            esc(b.name) +
-            '</h3><p>' +
-            esc(b.legend) +
-            '</p><p><em>' +
-            esc(b.weakness) +
-            '</em></p></div></article>'
-        )
-        .join('');
+      area.innerHTML = data.bestiary.map(beastArticle).join('');
     } else {
-      area.innerHTML =
-        '<div class="overline">' +
-        game.state.memories.length +
-        ' de ' +
-        data.memories.length +
-        ' fragmentos</div>' +
-        data.memories
-          .map(
-            (m, i) =>
-              '<article><h3>' +
-              String(i + 1).padStart(2, '0') +
-              ' · ' +
-              esc(m.title) +
-              '</h3><p>' +
-              esc(m.text) +
-              '</p></article>'
-          )
-          .join('');
+      album(area);
     }
     const inv = data.inventory;
     append(
@@ -494,94 +716,15 @@
         (inv.keys.length ? 'Llaves de ' + esc(inv.keys.join(', ')) : 'Sin llaves') +
         ' &nbsp;·&nbsp; ' +
         inv.offerings +
-        ' ofrendas &nbsp;·&nbsp; ' +
+        (inv.offerings === 1 ? ' ofrenda' : ' ofrendas') +
+        ' &nbsp;·&nbsp; ' +
         inv.pages +
-        ' páginas</div>'
+        (inv.pages === 1 ? ' página' : ' páginas') +
+        '</div>'
     );
   }
-  function drawMap(m) {
-    const c = by('map').getContext('2d'),
-      w = c.canvas.width,
-      h = c.canvas.height,
-      b = m.bounds;
-    const unit = Math.min((w - 44) / (b.maxX - b.minX), (h - 44) / (b.maxZ - b.minZ)),
-      X = (x) => w / 2 + x * unit,
-      Z = (z) => h / 2 + (z - (b.minZ + b.maxZ) / 2) * unit;
-    c.fillStyle = '#e2d3b1';
-    c.fillRect(0, 0, w, h);
-    c.lineWidth = 1;
-    for (let n = 0; n < 14; n++) {
-      c.strokeStyle = '#a892692b';
-      c.beginPath();
-      c.moveTo(n * 29, 0);
-      c.lineTo(n * 29, h);
-      c.moveTo(0, n * 29);
-      c.lineTo(w, n * 29);
-      c.stroke();
-    }
-    const cells = m.visited;
-    cells.forEach(({ x, z }) => {
-      const g = c.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), unit * 10);
-      g.addColorStop(0, '#98865d5e');
-      g.addColorStop(1, '#aa986800');
-      c.fillStyle = g;
-      c.fillRect(X(x) - unit * 10, Z(z) - unit * 10, unit * 20, unit * 20);
-    });
-    c.strokeStyle = '#7c71568a';
-    c.lineWidth = 1.6;
-    c.setLineDash([3, 3]);
-    cells.forEach((p) => {
-      cells.forEach((q) => {
-        if ((p.x === q.x && q.z - p.z === 7) || (p.z === q.z && q.x - p.x === 7)) {
-          c.beginPath();
-          c.moveTo(X(p.x), Z(p.z));
-          c.lineTo(X(q.x), Z(q.z));
-          c.stroke();
-        }
-      });
-    });
-    c.setLineDash([]);
-    for (const mkr of m.markers) {
-      c.save();
-      c.translate(X(mkr.x), Z(mkr.z));
-      c.rotate(Math.PI / 4);
-      c.fillStyle = mkr.type === 'danger' ? '#8c423a' : mkr.done ? '#827451' : '#8b5a31';
-      c.fillRect(-3.2, -3.2, 6.4, 6.4);
-      if (mkr.type === 'danger') {
-        c.strokeStyle = '#903b31';
-        c.beginPath();
-        c.moveTo(-8, 0);
-        c.lineTo(8, 0);
-        c.moveTo(0, -8);
-        c.lineTo(0, 8);
-        c.stroke();
-      }
-      c.restore();
-    }
-    c.save();
-    c.translate(X(m.player.x), Z(m.player.z));
-    c.rotate(m.player.angle);
-    c.fillStyle = '#783b36';
-    c.strokeStyle = '#fbeac2';
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(0, -8);
-    c.lineTo(5.7, 6);
-    c.lineTo(0, 3);
-    c.lineTo(-5.7, 6);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.restore();
-    c.fillStyle = '#69573c';
-    c.font = '16px Georgia';
-    c.fillText('N', w - 29, 26);
-    c.beginPath();
-    c.moveTo(w - 24, 30);
-    c.lineTo(w - 28, 43);
-    c.lineTo(w - 20, 43);
-    c.closePath();
-    c.fill();
+  function drawMap(map) {
+    AndesNavigation.drawMap(by('map'), game.state, map, false, AndesGame.terrainAt, preferences.reduced);
   }
   function targetDirection() {
     const s = game.state,
@@ -604,13 +747,37 @@
     by('track').innerHTML = esc(targetDirection()) + ' ' + icon('compass');
     by('footer-location').textContent = s.region;
     by('footer-sub').textContent = s.location;
-    by('screen-name').textContent = debug ? 'Depuración' : chapters[s.level];
+    by('screen-name').textContent = chapters[s.level];
+    const questGlyph = AndesFieldGuide.mission(s);
+    const mark = by('quest-icon');
+    if (mark.dataset.glyph !== questGlyph) {
+      mark.dataset.glyph = questGlyph;
+      mark.innerHTML = AndesFieldGuide.drawing(questGlyph);
+    }
+    const fieldCount = by('field-count');
+    const counts = s.memories.length + '/' + game.figureCount;
+    if (fieldCount.dataset.counts !== counts) {
+      fieldCount.dataset.counts = counts;
+      fieldCount.innerHTML =
+        AndesFieldGuide.drawing('m5') +
+        s.memories.length +
+        '/6 ' +
+        AndesFieldGuide.drawing('gold1') +
+        game.figureCount +
+        '/3';
+      fieldCount.title = s.memories.length + ' memorias y ' + game.figureCount + ' figuras. Abrir Objetos.';
+      fieldCount.setAttribute('aria-label', fieldCount.title);
+    }
+    const charge = Math.ceil(s.lampCharge ?? 100);
+    $('.lamp-charge').value = charge;
+    by('lamp-button').title = 'Linterna · ' + charge + ' %';
+    by('flash-button').disabled = s.lampCharge < 15 || s.flashCooldown > 0;
     const health = by('health');
-    if (health.dataset.hp !== String(s.health)) {
-      health.dataset.hp = String(s.health);
-      health.setAttribute('aria-label', s.health / 2 + ' de 5 corazones');
+    if (health.dataset.hp !== s.health + '/' + game.maxHealth) {
+      health.dataset.hp = s.health + '/' + game.maxHealth;
+      health.setAttribute('aria-label', s.health / 2 + ' de ' + game.maxHealth / 2 + ' corazones');
       health.innerHTML = Array.from(
-        { length: 5 },
+        { length: game.maxHealth / 2 },
         (_, i) =>
           '<span class="heart ' +
           (s.health <= 2 * i ? 'empty' : s.health === 2 * i + 1 ? 'half' : '') +
@@ -624,21 +791,42 @@
     by('action-prompt').hidden = !s.nearby || !!panel;
     if (s.nearby) $('#interact-button span').textContent = s.nearby.label;
     by('lamp-button').setAttribute('aria-pressed', String(s.lantern));
-    const tr = s.target;
-    if (tr) {
-      const bearing = Math.atan2(tr.x - s.x, -(tr.z - s.z));
-      by('bearing').style.left = 50 + (bearing / Math.PI) * 48 + '%';
-      by('bearing').title = targetDirection();
+    by('run-button').setAttribute('aria-pressed', String(navigation.run));
+    by('run-button').classList.toggle('running', s.running);
+    const position = (angle) => 50 + (48 * AndesNavigation.wrap(angle - navigation.yaw)) / Math.PI + '%';
+    const edge = by('compass-edge');
+    edge.hidden = true;
+    for (const tick of compassTicks) {
+      const angle = (Number(tick.dataset.heading) * Math.PI) / 180;
+      tick.style.left = position(angle);
+      const offset = AndesNavigation.wrap(angle - navigation.yaw) / Math.PI;
+      if (Math.abs(offset) > 0.97) {
+        edge.hidden = false;
+        edge.textContent = tick.textContent;
+        edge.style.left = 50 + 48 * (offset - 2 * Math.sign(offset)) + '%';
+      }
     }
+    const tr = s.target,
+      marker = by('bearing');
+    marker.hidden = !tr;
+    if (tr) {
+      marker.style.left = position(Math.atan2(tr.x - s.x, -(tr.z - s.z)));
+      marker.title = targetDirection();
+    }
+    AndesNavigation.drawMap(by('minimap'), s, null, true, AndesGame.terrainAt, preferences.reduced);
   }
   function ending(data) {
     lastEnding = data;
     openPanel('ending', data.title, 'Desenlace · El eco de Bachué');
     append(
-      '<div class="ending-glyph">' + icon('sun') + '</div><p class="dialog-text">' + esc(data.text) + '</p>'
+      AndesFieldGuide.mothScene(data.id, beastPaths.moth) +
+        '<p class="dialog-text">' +
+        esc(data.text) +
+        '</p>'
     );
     actions([
       ['Leer la última página', () => journal('Pistas'), true],
+      ['Volver al Eco', () => start('resume')],
       ['Volver al menú', leaveGame],
       [
         'Créditos',
@@ -661,14 +849,31 @@
     } else if (type === 'journal') journal('Mapa');
     else if (type === 'dialog') dialogue(data);
     else if (type === 'ending') ending(data);
-    else if (type === 'toast') brief(data.title, data.text);
+    else if (type === 'item') {
+      const entry = game.collection().find((item) => item.id === data.id);
+      if (entry) {
+        brief(entry.name, data.message);
+        by('toast').insertAdjacentHTML(
+          'afterbegin',
+          '<span class="find-stamp">' + AndesFieldGuide.drawing(entry.id) + '</span>'
+        );
+      }
+    } else if (type === 'toast') brief(data.title, data.text);
     else if (type === 'sound') {
       sound.play(data.name);
+      if (
+        !preferences.reduced &&
+        ['damage', 'solve', 'key', 'collect'].includes(data.name) &&
+        matchMedia('(pointer: coarse)').matches &&
+        navigator.vibrate
+      ) {
+        navigator.vibrate(data.name === 'damage' ? 70 : [28, 35, 45]);
+      }
       if (preferences.subtitles && data.name === 'rock' && game.state.rocks?.length)
         brief('Se desprende una roca');
     } else if (type === 'melody') {
       sound.melody(data.notes);
-      if (preferences.subtitles) brief('Resuenan las campanas', data.labels.join(' · '));
+      if (preferences.subtitles) brief('Escucha las campanas');
     } else if (type === 'damage' && !preferences.reduced) {
       const f = by('damage-flash');
       f.classList.add('hit');
@@ -682,20 +887,22 @@
     if (!document.hidden) {
       if (playing && world) {
         if (!panel) {
-          const down = (...codes) => codes.some((code) => keys.has(code) || directions.has(code));
+          const down = (...codes) => codes.some((code) => keys.has(code));
+          const dx = navigation.x + Number(down('ArrowRight', 'KeyD')) - Number(down('ArrowLeft', 'KeyA'));
+          const dz = navigation.z + Number(down('ArrowDown', 'KeyS')) - Number(down('ArrowUp', 'KeyW'));
           game.update(dt, {
-            dx: Number(down('ArrowRight', 'KeyD', 'right')) - Number(down('ArrowLeft', 'KeyA', 'left')),
-            dz: Number(down('ArrowDown', 'KeyS', 'down')) - Number(down('ArrowUp', 'KeyW', 'up')),
-            run: down('ShiftLeft', 'ShiftRight', 'run')
+            ...AndesNavigation.screenMovement(dx, dz, navigation.yaw),
+            run: navigation.run || navigation.sprint || down('ShiftLeft', 'ShiftRight')
           });
         }
         world.render(
           {
             ...game.state,
             time: game.state.time,
+            cameraYaw: navigation.yaw,
             title: false,
             reduced: preferences.reduced,
-            debug: debug && collision
+            debug: false
           },
           dt
         );
@@ -739,8 +946,20 @@
   });
   by('interact-button').onclick = () => act('interact');
   by('journal-button').onclick = () => act('journal');
-  by('track').onclick = () => act('journal');
+  by('track').onclick = by('minimap-button').onclick = () => act('journal');
+  by('run-button').onclick = () => {
+    navigation.run = !navigation.run;
+    drawHud();
+  };
+  by('center-button').onclick = () => {
+    navigation.yaw = game.state.angle;
+    drawHud();
+  };
   by('lamp-button').onclick = () => act('lantern');
+  by('flash-button').onclick = () => act('flash');
+  by('field-count').onclick = () => {
+    if (playing && !panel) journal('Objetos');
+  };
   by('dodge-button').onclick = () => act('dodge');
   document.addEventListener(
     'pointerdown',
@@ -749,24 +968,9 @@
     },
     { passive: true }
   );
-  document.querySelectorAll('[data-dir]').forEach((b) => {
-    b.onpointerdown = (e) => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      directions.add(b.dataset.dir);
-      b.classList.add('touching');
-    };
-    const release = () => {
-      directions.delete(b.dataset.dir);
-      b.classList.remove('touching');
-    };
-    b.onpointerup = release;
-    b.onpointercancel = release;
-    b.onlostpointercapture = release;
-  });
   function visibleButtons() {
     return Array.from(
-      (panel ? modal : by('home')).querySelectorAll('button:not(:disabled),input,select')
+      (panel ? modal : by('home')).querySelectorAll('button:not(:disabled),input,select,summary')
     ).filter((b) => b.offsetParent !== null);
   }
   document.addEventListener('keydown', (e) => {
@@ -778,7 +982,9 @@
         code === 'Escape' ||
         (panel === 'journal' &&
           (code === 'KeyJ' ||
-            (code === 'Tab' && !e.shiftKey && document.activeElement === modal.querySelector('.modal-close'))))
+            (code === 'Tab' &&
+              !e.shiftKey &&
+              document.activeElement === modal.querySelector('.modal-close'))))
       ) {
         e.preventDefault();
         if (!e.repeat) back();
@@ -841,27 +1047,9 @@
       if (!e.repeat) pause();
       return;
     }
-    if (code === 'F2') {
+    if (code === 'KeyG') {
       e.preventDefault();
-      if (!e.repeat) {
-        debug = !debug;
-        collision = debug;
-        brief(
-          debug ? 'Depuración activada' : 'Depuración desactivada',
-          debug ? '0–3 cambia de región · C muestra las colisiones' : ''
-        );
-        drawHud();
-      }
-      return;
-    }
-    if (debug && !e.repeat && /^Digit[0-3]$/.test(code)) {
-      e.preventDefault();
-      game.setLevel(Number(code.slice(-1)));
-      return;
-    }
-    if (debug && code === 'KeyC' && !e.repeat) {
-      collision = !collision;
-      brief(collision ? 'Colisiones visibles' : 'Colisiones ocultas');
+      if (!e.repeat) act('flash');
       return;
     }
     if (e.key === '?') {
@@ -887,7 +1075,14 @@
       keys.add(code);
       return;
     }
-    const action = { KeyE: 'interact', Space: 'dodge', KeyF: 'lantern', KeyJ: 'journal', Tab: 'journal' }[code];
+    if (code === 'KeyR' || code === 'KeyC') {
+      e.preventDefault();
+      if (!e.repeat) by(code === 'KeyR' ? 'run-button' : 'center-button').click();
+      return;
+    }
+    const action = { KeyE: 'interact', Space: 'dodge', KeyF: 'lantern', KeyJ: 'journal', Tab: 'journal' }[
+      code
+    ];
     if (action) {
       e.preventDefault();
       if (!e.repeat) act(action);
@@ -896,7 +1091,7 @@
   document.addEventListener('keyup', (e) => keys.delete(e.code));
   function loseFocus() {
     keys.clear();
-    directions.clear();
+    navigation.reset();
     if (playing) {
       game.save();
       if (!panel) pause();

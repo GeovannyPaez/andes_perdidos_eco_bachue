@@ -368,10 +368,13 @@
           if (j) tri(a, d, e, snow, j === 1 && i % 5 === 0 ? !faceLight : faceLight, tier);
         }
     });
-    const mountains = new T.Mesh(
+    const mountains = new T.InstancedMesh(
       meshData(p, c),
-      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false })
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
+      preview ? 1 : 4
     );
+    const orientation = new T.Matrix4();
+    for (let i = 0; i < mountains.count; i++) mountains.setMatrixAt(i, orientation.makeRotationY(i * Math.PI / 2));
     parent.add(mountains);
     for (let layer = 0; layer < 2; layer++) {
       const pos = [],
@@ -462,7 +465,8 @@
       for (let x = xMin; x <= xMax; x += step) {
         const px = x + (r() - 0.5) * step * 0.7,
           pz = z + (r() - 0.5) * step * 0.7;
-        a.push([px, height(px, pz, preview), pz]);
+        const depth = level===1 && !preview ? clamp((2.9-Math.abs(pz+50))/1.7,0,1)*3.6 : 0;
+        a.push([px, height(px, pz, preview)-depth, pz]);
       }
       row.push(a);
     }
@@ -484,7 +488,7 @@
         color.copy(shadeA).lerp(shadeB, field);
         const edge = 2.7 + 0.32 * Math.sin(z * 0.84);
         color.lerp(street, clamp((edge - road) / 1.45, 0, 0.92));
-        color.multiplyScalar(face);
+        color.multiplyScalar(face * (level===1 && !preview && point[1]<-0.5 ? 0.42 : 1));
         c.push(color.r, color.g, color.b);
       }
     }
@@ -574,12 +578,7 @@
         );
     }
   }
-  const coves = [
-    [-16.7, -4.1, 9.8, 11.2],
-    [19, -15, 13.6, 16.1],
-    [-22, -30, 9.3, 16.1],
-    [19, -77, 11.5, 13.3]
-  ];
+  const coves = window.AndesGame.coves;
   function isLagoon(x, z) {
     return (
       Math.abs(z + 51) < 3.5 || coves.some(([cx, cz, w, d]) => ((x - cx) / w) ** 2 + ((z - cz) / d) ** 2 < 1)
@@ -588,6 +587,7 @@
   function plantScatter(batch, theme, preview, level, r, entities) {
     const nearThing = (x, z, dist) =>
       entities.some((e) => Math.abs(x - e.x) < dist && Math.abs(z - e.z) < dist);
+    const gap = z => level === 1 && !preview && Math.abs(z+50)<2.6;
     const north = preview ? -72 : -118;
     function tree(x, z, h) {
       const y = height(x, z, preview);
@@ -613,7 +613,7 @@
       for (let i = 0; i < (preview ? 980 : 1250); i++) {
         const z = north + r() * (20 - north),
           x = (r() - 0.5) * (preview ? 147 : 114);
-        if (level === 2 && isLagoon(x, z)) continue;
+        if (gap(z) || (level === 2 && isLagoon(x, z))) continue;
         if (preview) {
           const aisle = 5.4 + clamp((18 - z) * 0.13, 0, 6);
           if (z > -26 && Math.abs(x - pathX(z, true)) < aisle) continue;
@@ -639,6 +639,7 @@
       const x = (r() - 0.5) * (preview ? 85 : 77),
         z = (preview ? -42 : -109) + r() * (preview ? 60 : 121),
         y = height(x, z, preview);
+      if (gap(z) || (level===2 && isLagoon(x,z))) continue;
       if (nearThing(x, z, 1.7) || Math.abs(x - pathX(z, preview)) < 2.5) continue;
       const s = r() ** 2 * 1.1 + 0.12;
       if (level === 3 && r() < 0.48) {
@@ -691,7 +692,7 @@
     for (let i = 0; i < (preview ? 3200 : 2800); i++) {
       const x = (r() - 0.5) * (preview ? 70 : 75),
         z = (preview ? -46 : -107) + r() * (preview ? 64 : 120);
-      if (level === 2 && isLagoon(x, z)) continue;
+      if (gap(z) || (level === 2 && isLagoon(x, z))) continue;
       const road = Math.abs(x - pathX(z, preview));
       if (road < 2.0 || level === 3) continue;
       const y = height(x, z, preview) - 0.015,
@@ -745,13 +746,14 @@
     for (let i = 0; i < (preview ? 74 : 95); i++) {
       const z = (preview ? -32 : -100) + r() * (preview ? 47 : 112),
         x = pathX(z, preview) + (r() < 0.5 ? -1 : 1) * (3 + r() * 19);
-      if (level === 2 && isLagoon(x, z)) continue;
+      if (gap(z) || (level === 2 && isLagoon(x, z))) continue;
       if (level !== 3 && !nearThing(x, z, 1.6)) stalk(batch, x, height(x, z, preview), z, 0.42 + r() * 0.92, r);
     }
     for (let i = 0; i < (preview ? 220 : 390); i++) {
       const z = (preview ? -37 : -103) + r() * (preview ? 54 : 117),
         x = pathX(z, preview) + (r() - 0.5) * 5.8,
         s = 0.07 + r() ** 2 * 0.42;
+      if (gap(z) || (level===2 && isLagoon(x,z))) continue;
       batch.add(
         'pebble',
         x,
@@ -1012,7 +1014,7 @@
     for (const side of [-1, 1])
       lantern.add(simpleModel('pole', 0.015, 0.16, 0.015, 0x7c5940, side * 0.07, 0.018, 0.012));
     arms[1].add(lantern);
-    return { root, body, arms, legs, lantern };
+    return { root, body, arms, legs, lantern, mantle };
   }
   let shadowTex, haloTex;
   function softTexture(shadow) {
@@ -1064,7 +1066,7 @@
     s.scale.set(size, size, 1);
     return s;
   }
-  function camp(b, x, z, s) {
+  function camp(b, x, z, s, flames = b) {
     const r = random(12);
     for (let i = 0; i < 9; i++) {
       const a = (i * TAU) / 9;
@@ -1085,7 +1087,7 @@
       b.add('stem', x, s * 0.24, z, 0.24 * s, 1.12 * s, 0.25 * s, 0x583b39, Math.PI / 2, i * 0.8);
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4;
-      b.add(
+      flames.add(
         'oct',
         x + Math.cos(a) * s * 0.16,
         s * (0.43 + (i % 2) * 0.14),
@@ -1100,7 +1102,7 @@
         false
       );
     }
-    b.add('oct', x, 0.53 * s, z + 0.2 * s, 0.15 * s, 0.42 * s, 0.14 * s, 0xffeab1, 0, 0, 0.06, false);
+    flames.add('oct', x, 0.53 * s, z + 0.2 * s, 0.15 * s, 0.42 * s, 0.14 * s, 0xffeab1, 0, 0, 0.06, false);
   }
   function tent(b, x, z, s) {
     b.add('tent', x, 0, z, s * 2.0, s * 2.0, s * 2.1, 0xc8956e);
@@ -1116,10 +1118,16 @@
     const root = new T.Group(),
       b = new Batch(root);
     if (type === 'moth') {
-      b.add('oct', 0, 1.36, 0, 0.12, 0.26, 0.12, 0xd8c48d);
-      for (const s of [-1, 1]) {
-        b.add('oct', s * 0.29, 1.5, 0, 0.31, 0.26, 0.09, 0xcdd4a0, 0, 0, -s * 0.36);
-        b.add('oct', s * 0.21, 1.26, 0, 0.23, 0.16, 0.08, 0xd9ae8d, 0, 0, s * 0.38);
+      root.userData.wings = [];
+      b.add('oct', 0, 0, 0, 0.09, 0.26, 0.12, 0xffdb83, 0, 0, 0, false);
+      for (const side of [-1, 1]) {
+        const wing = new T.Group();
+        wing.add(simpleModel('oct', 0.55, 0.39, 0.07, 0xffdc85, side * 0.24, 0.1, 0, 0, 0, side * 0.55, true));
+        wing.add(simpleModel('oct', 0.33, 0.26, 0.06, 0xda9652, side * 0.15, -0.1, 0, 0, 0, -side * 0.3, true));
+        wing.add(simpleModel('oct', 0.12, 0.16, 0.07, 0x885331, side * 0.34, 0.13, 0.036, 0, 0, side * 0.55, true));
+        b.line(side * 0.015, 0.09, 0, side * 0.11, 0.22, 0, 0.014, 0xffdc85, false);
+        root.userData.wings.push(wing);
+        root.add(wing);
       }
     } else if (type === 'guardian') {
       for (const s of [-1, 1]) {
@@ -1243,6 +1251,35 @@
     root.visible = false;
     return root;
   }
+  function portraitOfItzel() {
+    const root = new T.Group();
+    // Hair knot, forehead, nose, chin and the shoulders of her woven ruana.
+    const strokes = [
+      [[-.32,1.92],[-.51,2.09],[-.47,2.28],[-.29,2.35],[-.14,2.28]],
+      [[-.36,1.73],[-.39,2.02],[-.22,2.24],[.02,2.33],[.24,2.27],[.35,2.11],[.37,1.98],[.49,1.86],[.38,1.82],[.38,1.73],[.31,1.62],[.14,1.58],[.1,1.42]],
+      [[-.34,1.96],[-.21,2.04],[-.1,2.14],[.1,2.18],[.27,2.12]],
+      [[.19,1.99],[.28,2.00],[.32,1.97]], [[.20,1.93],[.27,1.95]],
+      [[-.28,1.79],[-.21,1.57],[-.73,1.29],[-.98,.45],[-.49,.39],[-.35,.16],[.45,.16],[.63,.48],[.97,.47],[.73,1.23],[.1,1.42]],
+      [[-.66,1.31],[-.08,.8],[.65,1.24]], [[-.79,.84],[-.11,.35],[.82,.91]],
+      [[-.23,1.54],[-.04,1.28],[.12,1.44]]
+    ];
+    const points = [];
+    for (const stroke of strokes) {
+      for (let i = 1; i < stroke.length; i++) {
+        for (const [x, y] of [stroke[i-1], stroke[i]]) points.push(new T.Vector3(x, y, 0));
+      }
+    }
+    const geometry = new T.BufferGeometry().setFromPoints(points);
+    const ink = new T.LineSegments(geometry, new T.LineBasicMaterial({ color: 0xffe6ab }));
+    root.add(ink);
+    root.userData.stroke = geometry;
+    root.userData.length = points.length;
+    const glow = halo(0xe8ba70, 2.9);
+    glow.position.y = 1.35;
+    root.add(glow);
+    root.visible = false;
+    return root;
+  }
   function makeEntity(data, level) {
     const root = new T.Group(),
       b = new Batch(root),
@@ -1250,12 +1287,89 @@
       gold = 0xf8d88d,
       aqua = 0xa6e2d3;
     switch (data.type) {
+      case 'crystalStep': {
+        b.add('stone', 0, 0.22, 0, 2.8, 0.49, 2.8, 0x777189);
+        for (let i = 0; i < 5; i++) {
+          const a = (i * 2 * Math.PI) / 5;
+          b.add('oct', Math.cos(a) * 1.1, 0.48, Math.sin(a) * 1.1, 0.26, 0.75, 0.25, 0xa7cbd4);
+        }
+        const glow = halo(0xb8eedd, 3.4);
+        glow.position.y = 0.72;
+        root.add(glow);
+        root.userData.crystalGlow = glow;
+        break;
+      }
+      case 'stone':
+        b.add('stone', 0, 0.34, 0, 2.85, 0.8, 2.85, 0x809491);
+        b.add('ring', 0, 0.76, 0, 1.55, 1.55, 1.55, gold, -Math.PI / 2, 0, 0, false);
+        break;
+      case 'raft':
+        for (let i = 0; i < 9; i++)
+          b.add('pole', (i - 4) * 0.36, 0.38, 0, 0.4, 3.8, 0.4, i % 2 ? 0xac8e5e : 0x89724e, Math.PI / 2);
+        for (const z of [-1, 1]) b.add('box', 0, 0.54, z, 3.48, 0.16, 0.15, 0x765b45);
+        b.add('stem', -1.35, 1.3, 0, 0.13, 1.9, 0.13, 0xac8e5e);
+        break;
+      case 'dock':
+        b.add('stem', 0, 0.7, 0, 0.21, 1.5, 0.21, 0x8a7455);
+        b.add('ring', 0, 1.35, 0, 0.65, 0.65, 0.65, gold);
+        break;
+      case 'log':
+        b.add('box', 0, -3.46, 0, 67, 0.14, 5, 0x292e3a);
+        for (const x of [-0.65, 0.65]) b.add('pole', x, 0.34, 0, 1.25, 6.8, 1.25, 0x8b674d, Math.PI / 2);
+        for (const z of [-2, 0, 2]) b.add('box', 0, 0.75, z, 2.4, 0.12, 0.12, 0xb08c62);
+        break;
+      case 'cover':
+        for (let i = 0; i < 11; i++)
+          stalk(b, Math.cos(i * 2.4) * 1.9, 0, Math.sin(i * 2.4) * 1.9, 1.3 + r() * 0.55, r);
+        break;
+      case 'perch':
+        break;
+      case 'shard':
+        b.add('stone', 0, 0.5, 0, 0.8, 0.7, 0.39, 0xbba287);
+        sigil(b, 0, 0.53, 0.23, 0.33, gold);
+        break;
+      case 'voice':
+        for (const side of [-1, 1])
+          b.add('ring', 0, 1.13, 0, 1.3 + side * 0.4, 1.3 + side * 0.4, 1, aqua, 0, 0, 0, false);
+        break;
+      case 'mirror':
+        b.add('stone', 0, 0.42, 0, 1.2, 0.85, 1.1, 0x78778a);
+        b.add('oct', 0, 1.47, 0, 0.8, 0.98, 0.23, 0xb4f0f1, 0, 0.3);
+        b.add('box', 0, 0.14, -3.7, 0.15, 0.1, 7.2, 0xffdd87, 0, 0, 0, false);
+        break;
+      case 'bell': {
+        const n = Number(data.id.slice(-1)),
+          tint = [0xe7ac65, 0x7ac8ad, 0xa4b7ed][n];
+        for (const side of [-1, 1]) b.add('stem', side * 0.83, 1.35, 0, 0.15, 2.7, 0.15, 0x806a54);
+        b.add('box', 0, 2.65, 0, 2.0, 0.17, 0.25, 0x968162);
+        b.add('cone', 0, 1.7 + n * 0.12, 0, 1.25 - n * 0.15, 1.36 - n * 0.22, 1.25 - n * 0.15, tint);
+        b.add('oct', 0, 1.05 + n * 0.18, 0, 0.21, 0.23, 0.21, gold);
+        const glow = halo(tint, 4.8);
+        glow.position.y = 1.65;
+        root.add(glow);
+        root.userData.bellGlow = glow;
+        break;
+      }
       case 'gate':
         gate(b, 0, 0, 0, 1.02);
+        if (data.id !== 'exit0' && data.id !== 'seal') {
+          const door = new T.Group(), panel = new Batch(door);
+          panel.add('stone', 0, 1.45, 0, 2.65, 2.8, 0.46, 0x797775);
+          panel.add('ring', 0, 1.56, 0.31, 0.56, 0.56, 0.56, gold);
+          panel.flush();
+          root.add(door);
+          root.userData.door=door;
+        }
         break;
-      case 'camp':
-        camp(b, 0, 0, 1.04);
+      case 'camp': {
+        const flameGroup = new T.Group();
+        const flames = new Batch(flameGroup);
+        camp(b, 0, 0, 1.04, flames);
+        flames.flush();
+        root.userData.flames = flameGroup;
+        root.add(flameGroup);
         break;
+      }
       case 'note':
         b.add('stone', 0, 0.42, 0, 1.14, 0.82, 0.93, 0x58646b, 0, 0.12);
         for (const side of [-1, 1]) {
@@ -1278,6 +1392,10 @@
         stele(b, 0, 0, 0, 2.0, gold, { seed: 2, spiral: 3, wing: 4 }[data.id] || 1);
         break;
       case 'altar':
+        if (data.id === 'echo') {
+          gate(b, 0, 0, -1.65, 0.81);
+          b.add('ring', 0, 1.57, 0.34, 0.55, 0.55, 0.55, gold);
+        }
         b.add('stone', 0, 0.26, 0, 2.5, 0.52, 1.75, 0x59646b);
         b.add('stone', 0, 0.77, 0, 1.62, 0.64, 1.12, 0x84908c);
         b.add('disc', 0, 1.13, 0, 1.07, 0.12, 1.04, 0xc3a274);
@@ -1314,8 +1432,15 @@
             joint = new Batch(arm);
           joint.line(0, 0, 0, 0, 0.74, 0.14, 0.125, 0xa78869);
           joint.add('oct', 0, 0.75, 0.14, 0.17, 0.19, 0.16, data.type === 'sluice' ? aqua : gold);
+          if (data.type === 'sluice') {
+            joint.add('ring', 0, 0, 0.17, 1.85, 1.85, 1.85, 0xa48662);
+            for (let n = 0; n < 6; n++) {
+              const a = (n * Math.PI) / 3;
+              joint.line(0, 0, 0.17, 0.86 * Math.cos(a), 0.86 * Math.sin(a), 0.17, 0.075, 0xc2a073);
+            }
+          }
           joint.flush();
-          arm.position.set(0, 0.93, 0);
+          arm.position.set(0, data.type === 'sluice' ? 1.45 : 0.93, 0);
           root.add(arm);
           root.userData.arm = arm;
           if (data.type === 'sluice') {
@@ -1340,6 +1465,15 @@
         }
         break;
       case 'chime':
+        if (data.id==='reeds') {
+          for(let n=0;n<17;n++) {
+            const a=n*2.4, x=Math.sin(a)*0.9, z=Math.cos(a)*0.7, h=1.18+r()*0.7;
+            b.line(x,0,z,x+0.17,h,z,0.045,0x99aa77);
+            b.add('pole',x+0.18,h,z,0.11,0.3,0.11,0xb9a16e,0,0,-0.13);
+          }
+          b.add('ring',0,0.17,0,2.35,2.35,2.35,gold,-Math.PI/2,0,0,false);
+          break;
+        }
         b.add('stone', 0, 0.14, 0, 1.36, 0.28, 0.94, 0x627471);
         b.add('stem', 0, 1.04, 0, 0.2, 1.76, 0.21, 0x5e534b);
         b.add('box', 0, 1.98, 0, 1.56, 0.16, 0.23, 0x83765b);
@@ -1358,19 +1492,22 @@
         b.add('disc', 0, 0.065, 0, 2.06, 0.17, 2.06, 0x8a7b7c);
         b.add('ring', 0, 0.16, 0, 1.52, 1.52, 1.52, gold, -Math.PI / 2, 0, 0, false);
         break;
-      case 'bridge':
-        b.add('box', 0, 0.147, 0, 7.4, 0.235, 9.42, 0x6c8580);
-        for (let i = 0; i < 16; i++) {
-          b.add('stone', 0, 0.18, (i - 7.5) * 0.6, 7.55, 0.31, 0.65, i % 2 ? 0x99a899 : 0x819c92);
-          for (const s of [-1, 1])
-            b.add('box', s * 3.52, 0.34, (i - 7.5) * 0.6, 0.07, 0.045, 0.29, aqua, 0, 0, 0, false);
-        }
-        break;
       case 'crystal':
         crystalCluster(b, 0, 0, 0, 1.24, r);
         break;
       default:
         stele(b, 0, 0, 0, 1.28, level === 3 ? gold : aqua);
+    }
+    if (['exit1', 'exit2', 'echo'].includes(data.id)) {
+      const key = new T.Group(),
+        ink = new Batch(key);
+      ink.add('ring', 0, 0.42, 0, 0.52, 0.52, 0.52, gold);
+      ink.add('box', 0, 0, 0, 0.12, 0.6, 0.13, gold);
+      ink.add('box', 0.1, -0.23, 0, 0.24, 0.12, 0.13, gold);
+      ink.flush();
+      root.add(key);
+      key.visible = false;
+      root.userData.key = key;
     }
     b.flush();
     if (data.type === 'gate' || data.type === 'camp' || data.type === 'memory') {
@@ -1378,7 +1515,7 @@
       glow.position.set(0, data.type === 'gate' ? 2.58 : 0.7, 0.04);
       root.add(glow);
     }
-    if (!['bridge', 'plate'].includes(data.type)) {
+    if (!['log','stone','raft','cover','perch','plate'].includes(data.type)) {
       const base = shadow(data.type === 'gate' ? 7.8 : 1.9, data.type === 'gate' ? 4.2 : 1.35);
       if (data.type === 'gate') {
         base.position.set(0.43, 0.057, -0.44);
@@ -1393,7 +1530,7 @@
     const material = new T.ShaderMaterial({
       uniforms,
       side: T.DoubleSide,
-      vertexShader: `uniform float t; uniform float level; varying vec3 wp; void main(){vec4 p=modelMatrix*vec4(position,1.);p.y+=level*.018+.024*sin(p.x*1.7+p.z*1.4+t*1.4);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+      vertexShader: `uniform float t; uniform float level; varying vec3 wp; void main(){vec4 p=modelMatrix*vec4(position,1.);p.y+=level*.21+.024*sin(p.x*1.7+p.z*1.4+t*1.4);wp=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
       fragmentShader: `uniform float t; varying vec3 wp; void main(){vec2 p=wp.xz;float wav=sin(p.y*8.+sin(p.x*1.1+t)+t*1.4+sin(p.x*.29)*3.);
         float bands=sin(p.y*2.4+sin(p.x*.65+t*.23)*1.65)+.60*sin(p.x*.36-p.y*.7);
         float foam=smoothstep(.75,1.,wav)*smoothstep(.57,1.20,bands);
@@ -1410,8 +1547,7 @@
       parent.add(m);
     }
     patch(0, -51, 86, 7.0, false);
-    patch(-40, -38, 12, 26, true);
-    patch(41, -56, 14, 33, true);
+
     for (const [cx, cz, rx, rz] of coves) {
       patch(cx, cz, rx, rz, true);
       for (let i = 0; i < 33; i++) {
@@ -1470,11 +1606,16 @@
         -0.07
       );
     }
-    for (let i = 0; i < 7; i++)
-      b.add('pole', -26 + i * 0.21, 0.24, -51.3, 0.25, 2.64, 0.25, 0x806b4e, Math.PI / 2);
+    b.add('stone',0,0.24,-34,4.8,0.64,5.25,0x968e78);
+    for (const z of [-32.4,-35.1]) b.add('stone',0,0.38,z,3.6,0.49,1.7,0xa89c7f);
     return uniforms;
   }
   function caveWalls(b, r) {
+    const south = random(314);
+    for (let x = -39; x <= 39; x += 4.1) {
+      const size = 5 + south() * 2;
+      b.add('rock', x, 4.1, 28, size * 1.3, size * 1.8, size, 0x504b63, 0, south() * TAU);
+    }
     for (let z = -113; z < 18; z += 2.55)
       for (const side of [-1, 1]) {
         const size = 3.7 + r() * 4.4,
@@ -1609,6 +1750,20 @@
     const theme = themes[level],
       r = random(1576 + level * 457 + (preview ? 31 : 0));
     groundMesh(parent, theme, preview, level, r);
+    if (!preview) {
+      // El terreno continúa más allá del mapa cuando se gira hacia la entrada.
+      const ground = new T.Mesh(new T.PlaneGeometry(410, 400), new T.MeshLambertMaterial({ color: theme.grass[0] }));
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, -0.32, -42);
+      parent.add(ground);
+      if (level !== 3) {
+        const south = random(3198 + level);
+        for (let i = 0; i < 120; i++) {
+          const x = (south() - 0.5) * 138, z = 24 + south() * 33, size = 3.5 + south() * 4;
+          b.add('pine', x, -0.3, z, size, size, size, choose(south, theme.tree), 0, south() * TAU);
+        }
+      }
+    }
     distantPeaks(horizon, preview, level);
     parent.add(horizon);
     plantScatter(b, theme, preview, level, r, entities);
@@ -1745,6 +1900,23 @@
       if (o.material && ![matte, greenery, luminous, groundShadow].includes(o.material)) o.material.dispose();
     });
   }
+  function makeTrail() {
+    const geometry = new T.BufferGeometry();
+    const positions = new T.BufferAttribute(new Float32Array(150 * 3), 3);
+    positions.setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute('position', positions);
+    geometry.setDrawRange(0, 0);
+    const material = new T.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { size: { value: 150 } },
+      vertexShader: 'uniform float size; void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(size/max(1.,-v.z),2.5,19.);}',
+      fragmentShader: 'void main(){float d=length(gl_PointCoord-.5)*2.; if(d>1.)discard; gl_FragColor=vec4(mix(vec3(1.,.64,.27),vec3(1.,.95,.72),1.-d),.92*(1.-d*d));}'
+    });
+    const dots = new T.Points(geometry, material);
+    dots.frustumCulled = false;
+    dots.renderOrder = 2;
+    return dots;
+  }
   class AndesWorld {
     constructor(canvas) {
       initShapes();
@@ -1817,6 +1989,18 @@
       this.wave = simpleModel('ring', 1, 1, 1, 0xe2adfa, 0, 0.13, 0, -Math.PI / 2, 0, 0, true);
       this.wave.visible = false;
       this.scene.add(this.wave);
+      this.followingWave = simpleModel('thinRing', 1, 1, 1, 0xcfb6fd, 0, 0.13, 0, -Math.PI / 2, 0, 0, true);
+      this.arenaLight = new T.Group();
+      const spark = simpleModel('oct', 0.28, 0.55, 0.28, 0xffdd81, 0, 0.82, 0, 0, 0, 0, true);
+      const lightHalo = halo(0xffca6a, 2.8);
+      lightHalo.position.y = 0.82;
+      this.arenaLight.add(spark, lightHalo, simpleModel('thinRing', 3, 3, 3, 0xffdb83, 0, 0.07, 0, -Math.PI / 2, 0, 0, true));
+      this.hotStone = simpleModel('disc', 6.6, 0.04, 6.6, 0xe6a354, 0, 0.14, 0, 0, 0, 0, true);
+      this.hotStone.material.transparent = true;
+      this.hotStone.material.depthWrite = false;
+      this.itzel = portraitOfItzel();
+      this.followingWave.visible = this.arenaLight.visible = this.hotStone.visible = false;
+      this.scene.add(this.followingWave, this.arenaLight, this.hotStone, this.itzel);
       this.vision = apparition();
       this.scene.add(this.vision);
       this.marker = new T.Group();
@@ -1827,6 +2011,12 @@
       this.marker.add(halo(0xffcd7c, 0.85));
       this.marker.visible = false;
       this.scene.add(this.marker);
+      this.guide = new AndesNavigation.Guide();
+      this.moth = creature('moth');
+      this.mothGlow = halo(0xffc871, 1.5);
+      this.moth.add(this.mothGlow);
+      this.trail = makeTrail();
+      this.scene.add(this.moth, this.trail);
       this.splash = new T.Group();
       this.splash.add(simpleModel('disc', 2.9, 0.025, 2.4, 0x73a3a3, 0, 0.071, 0));
       for (let n = 0; n < 3; n++)
@@ -1863,6 +2053,8 @@
     setLevel(level, entities = []) {
       level = clamp(Number(level) || 0, 0, 3);
       this.level = level;
+      this.guide = new AndesNavigation.Guide();
+      this.moth.visible = false;
       this.lastHealth = 10;
       if (this.land) {
         this.scene.remove(this.land.root);
@@ -1922,19 +2114,56 @@
       this.particles.material.uniforms.scale.value = (dpr * h) / 720;
     }
     syncEntities(view, t) {
+      if (this.level === 1) {
+        this.scene.fog.near = view.chaseMist ? 6 : themes[1].near;
+        this.scene.fog.far = view.chaseMist ? 45 : themes[1].far;
+      }
       for (const data of view.entities || []) {
         const obj = this.entities.get(data.id);
         if (!obj) continue;
-        obj.visible = data.type === 'bridge' ? !!data.done : !data.hidden;
+        obj.visible = !data.hidden;
         if (data.type === 'memory')
           obj.visible =
             !data.hidden &&
             (!!data.revealed || (!!view.lantern && Math.hypot(view.x - data.x, view.z - data.z) < 8));
         obj.position.set(data.x, height(data.x, data.z, false), data.z);
+        if (data.type === 'raft') obj.position.y += view.flags?.east ? 0.32 : 0.04;
+        if (data.id === 'moonShard') obj.position.y += 1.65;
+        if (data.type === 'mirror')
+          obj.rotation.y =
+            Math.atan2(-7, 1) + (((view.flags?.mirror ? 2 : view.mirrorTurns || 0) - 2) * Math.PI) / 3;
+        if (obj.userData.crystalGlow) {
+          const beat = Math.sin((view.stageTime || 0) * 3.4 - (Number(data.id.slice(-1)) - 1) * 1.8);
+          obj.userData.crystalGlow.material.opacity = data.done ? 0.6 : Math.max(0.03, beat * 0.9);
+        }
+        if (data.type === 'bell') {
+          const lit = view.bellGlow === Number(data.id.slice(-1));
+          obj.userData.bellGlow.visible = lit;
+          obj.rotation.z = lit ? Math.sin(t * 11) * 0.085 : 0;
+        }
+        if (obj.userData.door) {
+          const progress = view.opening?.id === data.id ? clamp((view.opening.t-0.59)/0.44,0,1) : 0;
+          obj.userData.door.visible = !view.flags?.['unlock'+data.id];
+          obj.userData.door.position.y = -2.9*progress;
+        }
+        if (obj.userData.key) {
+          const opening = view.opening;
+          const key = obj.userData.key;
+          key.visible = opening?.id === data.id;
+          if (key.visible) {
+            key.position.set(0, 1.62, 1.9 - Math.min(1, opening.t * 2.3) * 1.45);
+            key.rotation.z = (Math.PI / 2) * Math.min(1, Math.max(0, opening.t - 0.45) * 2.1);
+            if (!obj.userData.door) obj.position.y -= Math.min(1, Math.max(0, opening.t - 0.65) * 2.4) * 1.3;
+          }
+        }
         if (obj.userData.arm) {
           const setting =
             data.type === 'sluice' ? (Number(view[data.id]) - 1) * -0.82 : data.done ? -0.71 : 0.28;
-          obj.userData.arm.rotation.z = Number.isFinite(setting) ? setting : 0;
+          const rotation = Number.isFinite(setting) ? setting : 0;
+          const target = data.type === 'sluice' && data.done ? rotation + Math.PI * 2 : rotation;
+          if (view.reduced || !obj.userData.armReady) obj.userData.arm.rotation.z = target;
+          else obj.userData.arm.rotation.z += (target - obj.userData.arm.rotation.z) * 0.09;
+          obj.userData.armReady = true;
         }
         if (data.type === 'offering' || data.type === 'memory' || data.type === 'heart') {
           obj.position.y += 0.08 * Math.sin(t * 1.8 + data.x);
@@ -1942,12 +2171,18 @@
         }
         if (data.type === 'camp') {
           const glow = obj.children.find((o) => o.isSprite);
-          if (glow) glow.material.opacity = 0.66 + 0.095 * Math.sin(t * 8.5) + 0.035 * Math.sin(t * 19);
+          const lit = data.id !== 'fire3b' || !view.flags?.summon || view.flags?.waves;
+          obj.userData.flames.visible = !!lit;
+          if (glow) {
+            glow.visible = !!lit;
+            glow.material.opacity = 0.66 + 0.095 * Math.sin(t * 8.5) + 0.035 * Math.sin(t * 19);
+          }
         }
       }
       for (const enemy of this.enemies.values()) enemy.visible = false;
       this.splash.visible = false;
       for (const e of view.enemy || []) {
+        if (e.hidden || e.type === 'moth') continue;
         let obj = this.enemies.get(e.type);
         if (!obj) {
           obj = creature(e.type);
@@ -1957,12 +2192,11 @@
         obj.visible = e.type !== 'mohan' || !!e.active;
         obj.position.set(
           e.x,
-          height(e.x, e.z, false) + (e.type === 'moth' ? Math.sin(t * 3) * 0.19 : Math.sin(t * 1.4) * 0.035),
+          height(e.x, e.z, false) + Math.sin(t * 1.4) * 0.035,
           e.z
         );
         obj.rotation.y =
           e.type === 'madremonte' ? Math.PI - (e.angle || 0) : Math.atan2(view.x - e.x, view.z - e.z);
-        if (e.type === 'moth') obj.rotation.z = Math.sin(t * 4) * 0.19;
         if (e.type === 'mohan' && (e.warning || e.active)) {
           this.splash.visible = true;
           this.splash.position.set(e.x, 0.01, e.z);
@@ -1977,6 +2211,24 @@
       if (this.wave.visible) {
         this.wave.position.set(boss.x, 0.12, boss.z);
         this.wave.scale.setScalar(view.bossWave * 2);
+      }
+      this.followingWave.visible = !!boss && view.secondWave > 0;
+      if (this.followingWave.visible) {
+        this.followingWave.position.copy(this.wave.position);
+        this.followingWave.scale.setScalar(view.secondWave * 2);
+      }
+      this.arenaLight.visible = !!view.arenaLight;
+      if (view.arenaLight) {
+        const light = view.arenaLight;
+        this.arenaLight.position.set(light.x, height(light.x, light.z, false), light.z);
+        this.arenaLight.children[0].rotation.y = t * 1.4;
+      }
+      this.hotStone.visible = !!view.hotStone;
+      if (view.hotStone) {
+        const stone = view.hotStone;
+        this.hotStone.position.set(stone.x, height(stone.x, stone.z, false) + 0.14, stone.z);
+        this.hotStone.material.opacity = stone.t < 1.2 ? 0.2 + 0.25 * (stone.t / 1.2) : 0.73;
+        this.hotStone.material.color.setHex(stone.t < 1.2 ? 0xfbc26a : 0xde5533);
       }
       const rocks = view.rocks || [];
       while (this.falling.length < rocks.length) {
@@ -2016,7 +2268,16 @@
         });
       this.flags.debug = !!view.debug;
       if (this.debugBounds) this.debugBounds.visible = !!view.debug;
-      this.vision.visible = !!view.vision;
+      this.vision.visible = !!view.vision && view.vision.id !== 'memoria';
+      const reveal = view.vision?.id === 'memoria' || view.ended === 'reunir';
+      if (reveal && !this.itzel.visible) this.revealTime = this.clock;
+      this.itzel.visible = reveal;
+      if (reveal) {
+        this.itzel.position.set(view.x + 1.1, this.ground(view.x, view.z), view.z - 1.1);
+        this.itzel.quaternion.copy(this.camera.quaternion);
+        const n = this.itzel.userData.length;
+        this.itzel.userData.stroke.setDrawRange(0, view.reduced ? n : Math.min(n, 2 * Math.floor((this.clock - this.revealTime) * 25)));
+      }
       this.seal.visible = this.level === 3 && !view.flags?.seal;
       this.seal.material.uniforms.t.value = t;
       this.arena.visible = this.level === 3 && !!view.flags?.summon && !view.flags?.waves;
@@ -2034,6 +2295,61 @@
         this.vision.position.set(view.x + 1.88, 0.08 + Math.sin(t * 1.5) * 0.045, view.z - 3.3);
         this.vision.rotation.y = -0.24;
       }
+    }
+    guideAruna(view, t, dt) {
+      const guide = this.guide.update(view, AndesGame.terrainAt);
+      const track = this.trail.geometry.attributes.position;
+      const path = guide.path, spacing = 0.8;
+      let count = 0, offset = 0.55;
+      for (let i = 1; i < path.length && count < track.count; i++) {
+        const a = path[i - 1], b = path[i], dx = b.x - a.x, dz = b.z - a.z;
+        const span = Math.hypot(dx, dz);
+        for (; offset < span && count < track.count; offset += spacing) {
+          const fraction = offset / span, x = a.x + dx * fraction, z = a.z + dz * fraction;
+          const surface = AndesGame.terrainAt(view, x, z);
+          const lift = surface === 'log' || surface === 'stone' || surface === 'raft' ? 0.28 : 0;
+          track.setXYZ(count++, x, height(x, z, false) + 0.12 + lift, z);
+        }
+        offset -= span;
+      }
+      this.trail.geometry.setDrawRange(0, count);
+      track.needsUpdate = true;
+      this.trail.visible = !view.vision && !view.ended;
+      this.trail.material.uniforms.size.value = (guide.lost ? 200 : 150) * this.lastDpr;
+      const p = guide.focus, moth = this.moth;
+      const radius = guide.perched ? 0 : guide.secret || guide.voice ? 0.52 : 0.25;
+      let x = p.x + Math.sin(t * 2.1) * radius, z = p.z + Math.cos(t * 2.1) * radius;
+      let y = height(x, z, false) + (guide.perched ? (p.y ?? 1.15) : 1.4 + Math.sin(t * 3.1) * 0.18);
+      if (view.ended !== this.mothEnding) {
+        this.mothEnding = view.ended;
+        this.mothEndingTime = this.clock;
+      }
+      const endingPhase = view.ended ? (view.reduced ? 1 : Math.min(1, (this.clock - this.mothEndingTime) / 4)) : 0;
+      if (view.ended === 'devolver') {
+        x += endingPhase * 3.2;
+        z -= endingPhase * 10;
+        y += endingPhase * 4.5;
+      } else if (view.ended === 'reunir') {
+        x += (this.itzel.position.x - x) * endingPhase;
+        z += (this.itzel.position.z - z) * endingPhase;
+        y += (this.itzel.position.y + 1.55 - y) * endingPhase;
+      }
+      moth.scale.setScalar(1 - endingPhase * (view.ended === 'devolver' ? 0.82 : 0.96));
+      const ease = moth.visible ? 1 - Math.exp(-dt * 5.2) : 1;
+      moth.position.x += (x - moth.position.x) * ease;
+      moth.position.y += (y - moth.position.y) * ease;
+      moth.position.z += (z - moth.position.z) * ease;
+      moth.visible = true;
+      moth.quaternion.copy(this.camera.quaternion);
+      moth.userData.wings.forEach((wing, i) => {
+        wing.rotation.y = (i ? 1 : -1) * (0.45 + Math.sin(t * (guide.perched ? 5 : 18)) * 0.54);
+      });
+      const glow = this.mothGlow;
+      const strength = view.mothLight ?? 1;
+      const signal = guide.voice ? 0x98f9d6 : guide.danger ? 0xff644d : guide.secret ? 0x98f9d6 : 0xffcd74;
+      glow.material.color.set(signal);
+      glow.material.opacity = (guide.voice || guide.danger ? 0.96 : 0.77) * strength;
+      glow.scale.setScalar((guide.lost || guide.danger ? 2.7 : 1.82) * (0.67 + strength * 0.53));
     }
     render(view = {}, dt = 1 / 60) {
       this.resize();
@@ -2059,14 +2375,19 @@
       const heading = preview ? 0.22 : Number(view.angle) || 0,
         walk = !preview && !!view.moving;
       let terrain = height(x, z, preview);
-      if (!preview && this.level === 2 && view.flags?.reflection && Math.abs(x) <= 3.75) {
-        const bank = clamp((4.84 - Math.abs(z + 51)) / 0.59, 0, 1);
-        terrain += bank * 0.31;
+      if (!preview) {
+        const surface = window.AndesGame.terrainAt(view, x, z);
+        if (['stone', 'log', 'island'].includes(surface)) terrain += 0.66;
+        if (surface === 'raft' || view.ride) terrain += 0.79;
+        if (this.level === 3 && window.AndesRegions.crystals.some((p) => Math.hypot(p.x - x, p.z - z) < p.r))
+          terrain += 0.4;
+        terrain += view.perchHeight || 0;
       }
       if (preview) sightAnchor.value.set(0, 1, -10000);
       else sightAnchor.value.set(x, terrain + 1.22, z);
       const actor = this.hero;
-      actor.root.position.set(x, terrain + 0.06, z);
+      actor.mantle.material.color.set(view.memories?.length === 6 ? 0x39787e : 0xc45147);
+      actor.root.position.set(x, terrain + 0.06 + (view.jumpHeight || 0), z);
       actor.root.scale.setScalar(preview ? 1.28 : 1);
       const desired = -heading,
         old = actor.root.rotation.y;
@@ -2085,11 +2406,18 @@
       actor.root.visible = reduced || !view.invulnerable || Math.sin(this.clock * 32) > -0.24;
       this.heroShadow.position.set(x, terrain + 0.072, z);
       this.heroShadow.scale.setScalar(preview ? 1.29 : 1);
-      const lit = !!view.lantern || preview;
+      const flash = (view.flashPulse || 0) / 0.55;
+      const lit = !!view.lantern || preview || flash > 0;
       actor.lantern.visible = true;
       this.lampHalo.visible = lit;
+      const jade = view.flags?.tejedoras && view.flags?.cauce && view.flags?.firma;
+      this.lampHalo.material.color.set(jade ? 0x84ffcf : 0xffc178);
+      this.lamp.color.set(jade ? 0x8effd5 : 0xffc67c);
+      this.beam.color.set(jade ? 0xafffe4 : 0xffdf9a);
       actor.lantern.getWorldPosition(this.lamp.position);
-      this.lamp.intensity = lit ? 7.6 : 0.75;
+      this.lamp.intensity = lit ? 7.6 + (reduced ? 5 : 26) * flash : 0.75;
+      this.beam.angle = 0.44 + flash * 0.6;
+      this.beam.intensity = 8 + flash * 24;
       this.beam.visible = lit;
       this.beam.position.copy(this.lamp.position);
       this.beam.target.position.set(x + Math.sin(heading) * 6, 0.02, z - Math.cos(heading) * 6);
@@ -2098,12 +2426,16 @@
         land.horizon.position.set(preview ? 0 : x * 0.84, 0, preview ? 0 : z * 0.95);
         if (land.water) {
           land.water.t.value = t;
-          land.water.level.value = (Number(view.west) || 0) + (Number(view.east) || 0);
+          land.water.level.value += ((view.flags?.east ? 1.2 : view.flags?.west ? 0 : 2.15) - land.water.level.value) * Math.min(1,dt*2);
         }
       }
-      if (!preview) this.syncEntities(view, t);
-      else {
+      if (!preview) {
+        this.syncEntities(view, t);
+        this.guideAruna(view, t, dt);
+      } else {
+        this.moth.visible = this.trail.visible = false;
         this.wave.visible = false;
+        this.followingWave.visible = this.arenaLight.visible = this.hotStone.visible = this.itzel.visible = false;
         this.vision.visible = false;
         this.marker.visible = false;
         this.splash.visible = false;
@@ -2122,8 +2454,11 @@
         this.eye.set((portrait ? 4.1 : 0) + Math.sin(t * 0.08) * 0.13, 4.45, 16.4);
         this.focus.set(portrait ? 6.5 : 0.36, 3.58, -18.0);
       } else {
-        this.eye.set(x + 0.55, terrain + (portrait ? 5.7 : 4.94), z + (portrait ? 11 : 9.9));
-        this.focus.set(x - 0.1, terrain + 2.49, z - 4.6);
+        const yaw = view.cameraYaw || 0, back = portrait ? 11 : 9.9;
+        this.eye.set(x - back * Math.sin(yaw), terrain + (portrait ? 5.7 : 4.94), z + back * Math.cos(yaw));
+        this.focus.set(x + 4.6 * Math.sin(yaw), terrain + 2.49, z - 4.6 * Math.cos(yaw));
+        if (yaw !== this.previousYaw) this.resetCamera = true;
+        this.previousYaw = yaw;
       }
       if (this.resetCamera) {
         this.camera.position.copy(this.eye);

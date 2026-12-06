@@ -4,15 +4,15 @@ La primera vez que Aruna entra al campamento puede aprender los controles entre 
 
 | Momento aproximado | Qué hacer en el campamento | Qué observar |
 | --- | --- | --- |
-| Primer minuto | Camina hacia la primera nota con WASD o las flechas. Mantén Mayús durante unos pasos. Acércate y pulsa E cuando aparezca la interacción. | El paso de Aruna se alarga al correr. La nota da sentido al cuaderno que acabas de encontrar. |
-| Segundo minuto | Abre el diario con J o Tab. Mira el mapa, pasa a las pistas de Itzel y vuelve al camino. | El trazo recoge los lugares visitados. Puedes releer las pistas cuando te alejes de una piedra. |
+| Primer minuto | Camina hacia la primera nota con WASD, las flechas o la palanca táctil. Pulsa R para correr, o lleva la palanca al borde. Acércate al diario y pulsa E o toca el botón de la mano. | El paso de Aruna se alarga al correr. La nota da sentido al cuaderno que acabas de encontrar. |
+| Segundo minuto | Toca el minimapa o pulsa J. Mira el mapa, pasa a las pistas de Itzel y vuelve al camino. | El trazo recoge los lugares visitados. Una luz marca el objetivo incluso en terreno por explorar. |
 | Tercer minuto | Desde la primera nota, avanza hacia el norte y un poco a la derecha hasta la piedra de la polilla. Enciende la linterna con F y examina la piedra con E. | El haz descubre una polilla dibujada en oro. Otra viva se posa cerca y te invita a practicar. |
-| Cuarto minuto | Localiza la criatura inofensiva de práctica. Camina hacia un lado y pulsa Espacio para esquivar. Visita la fogata. | La esquiva desplaza brevemente a Aruna hacia donde mira. Los cinco corazones muestran el margen de vida disponible. |
+| Cuarto minuto | Corre tras la polilla entre las carpas. Cuando la alcances, salta junto a ella con Espacio o el botón de esquiva. Visita la fogata. | Al saltar, Aruna se impulsa hacia donde mira. La fogata recarga la linterna. |
 | Quinto minuto | Lee la inscripción de la estela del alba y elige la respuesta que sugiere la luz. Sigue el objetivo que conduce al páramo. | El pequeño enigma presenta la relación entre una pista del cuaderno y una respuesta en el paisaje. |
 
 ## Al entrar en el páramo
 
-Busca un punto de descanso y orienta a Aruna antes de salir tras el primer observatorio. Prueba a mirar atrás si oyes o ves a la Madremonte acercarse. Cuando descubras una figura, consulta el diario y fíjate en las palabras que aluden a lo que sucede antes o después. El orden importa al reunir las tres.
+Sigue el rastro de luz hasta el primer observatorio. Une los puntos brillantes para dibujar su figura y conservar la pieza. Lleva las tres piezas al círculo de piedra. Si oyes pasos entre los frailejones, vuelve la mirada o usa el destello.
 
 ## Volver a practicar
 

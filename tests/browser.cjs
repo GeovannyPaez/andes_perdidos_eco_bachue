@@ -78,6 +78,20 @@ async function waitFor(check, desc) {
   throw Error('No apareció ' + desc);
 }
 const click = (selector) => evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()');
+async function leaveExpedition() {
+  await key('Escape');
+  await waitFor('document.querySelector("#modal-title")?.textContent.includes("pausa")', 'la pausa');
+  await evaluate(
+    'Array.from(document.querySelectorAll(".modal-action")).find(b=>b.textContent.includes("salir")).click()'
+  );
+}
+async function loadCheckpoint(point) {
+  await evaluate(
+    'localStorage.setItem("andes-perdidos.expedicion.v1",' + JSON.stringify(JSON.stringify(point)) + ')'
+  );
+  await click('#continue');
+  await waitFor('!document.querySelector("#hud").hidden', 'la expedición');
+}
 async function key(code, keyText = code) {
   for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, code, key: keyText });
 }
@@ -139,6 +153,7 @@ async function run() {
   await evaluate(
     'const el=document.querySelector("#difficulty");el.value="relajado";el.dispatchEvent(new Event("change"))'
   );
+  await evaluate('const reduced=document.querySelector("#reduced");if(!reduced.checked)reduced.click()');
   await click('.modal-close');
   await click('#credits');
   assert.equal(await evaluate('document.querySelector("#modal-title").textContent'), 'Créditos');
@@ -181,10 +196,42 @@ async function run() {
   await click('[data-tab="Pistas"]');
   await click('#hint');
   await click('[data-tab="Bestiario"]');
-  await click('[data-tab="Memorias"]');
+  assert.equal(await evaluate('document.querySelectorAll(".beast.unknown").length'), 4);
+  await click('[data-tab="Objetos"]');
+  assert.equal(await evaluate('document.querySelectorAll(".album-grid .undiscovered").length'), 15);
+  assert.ok(
+    await evaluate('document.querySelector("#read-aloud").getAttribute("aria-label").includes("voz")')
+  );
   await click('.modal-close');
   await key('KeyF', 'f');
   assert.equal(await evaluate('document.querySelector("#lamp-button").getAttribute("aria-pressed")'), 'true');
+  await key('KeyG', 'g');
+  assert.ok(await evaluate('document.querySelector(".lamp-charge").value <= 85'));
+  await key('KeyR', 'r');
+  assert.equal(await evaluate('document.querySelector("#run-button").getAttribute("aria-pressed")'), 'true');
+  const north = 'parseFloat(document.querySelector("#compass [data-heading]").style.left)';
+  await send('Input.dispatchMouseEvent', {
+    type: 'mousePressed',
+    x: 610,
+    y: 420,
+    button: 'left',
+    buttons: 1,
+    clickCount: 1
+  });
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 740, y: 420, buttons: 1 });
+  await send('Input.dispatchMouseEvent', {
+    type: 'mouseReleased',
+    x: 740,
+    y: 420,
+    button: 'left',
+    clickCount: 1
+  });
+  await waitFor('Math.abs(' + north + '-50)>5', 'la rotación de la cámara y de la brújula');
+  await click('#center-button');
+  await waitFor('Math.abs(' + north + '-50)<1', 'la cámara centrada');
+  await click('#minimap-button');
+  await waitFor('!!document.querySelector("#map")', 'el mapa grande desde el minimapa');
+  await click('.modal-close');
   await send('Emulation.setDeviceMetricsOverride', {
     width: 390,
     height: 844,
@@ -193,11 +240,21 @@ async function run() {
   });
   await send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await waitFor(
+    'getComputedStyle(document.querySelector("#rotate-notice")).display!=="none"',
+    'el aviso de orientación'
+  );
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 844,
+    height: 390,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  await waitFor(
     'getComputedStyle(document.querySelector("#touch-pad")).display!=="none"',
     'los controles táctiles'
   );
   const left = await evaluate(
-    '(()=>{const b=document.querySelector("[data-dir=left]").getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2};})()'
+    '(()=>{const b=document.querySelector("#touch-pad").getBoundingClientRect();return {x:b.x+b.width*.16,y:b.y+b.height/2};})()'
   );
   await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [left] });
   await sleep(650);
@@ -205,7 +262,7 @@ async function run() {
   await click('#lamp-button');
   assert.ok(
     await evaluate('JSON.parse(localStorage.getItem("andes-perdidos.expedicion.v1")).x < -.1'),
-    'La cruceta táctil mueve a Aruna'
+    'La palanca táctil mueve a Aruna'
   );
   await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await send('Emulation.setDeviceMetricsOverride', {
@@ -220,14 +277,8 @@ async function run() {
   await key('Space', ' ');
   await key('F2');
   await key('KeyC', 'c');
-  for (const level of [1, 2, 3]) {
-    await key('Digit' + level, String(level));
-    await waitFor(
-      'JSON.parse(localStorage.getItem("andes-perdidos.expedicion.v1")).level===' + level,
-      'la región ' + level
-    );
-    await sleep(200);
-  }
+  await key('Digit3', '3');
+  assert.equal(await evaluate('document.querySelector("#screen-name").textContent'), 'Campamento de Itzel');
   await key('Escape');
   await waitFor('document.querySelector("#modal-title")?.textContent.includes("pausa")', 'la pausa');
   await evaluate(
@@ -241,10 +292,9 @@ async function run() {
   );
   await click('#continue');
   await waitFor(
-    'document.querySelector("#footer-sub").textContent==="La cueva del Guardián"',
+    'document.querySelector("#footer-sub").textContent==="El diario de la abuela"',
     'la reanudación'
   );
-  await screenshot('cueva');
   await key('Escape');
   await evaluate(
     'Array.from(document.querySelectorAll(".modal-action")).find(b=>b.textContent.includes("salir")).click()'
@@ -252,25 +302,107 @@ async function run() {
   // Punto de control previo al epílogo para probar cada rama de la interfaz.
   // game.test.cjs comprueba que este punto se alcanza jugando las tres regiones.
   const checkpoint = await evaluate('JSON.parse(localStorage.getItem("andes-perdidos.expedicion.v1"))');
+  const trail = { ...checkpoint, level: 1, x: 17, z: -15, flags: { trail: true } };
+  await loadCheckpoint(trail);
+  await key('KeyE', 'e');
+  await waitFor('document.querySelector(".sky-board")', 'el observatorio');
+  await click('.sky-star:not(.shining)');
+  let stars = 0;
+  while (await evaluate('!!document.querySelector(".shining")')) {
+    assert.ok(stars++ < 12, 'El dibujo se debe cerrar');
+    await click('.shining');
+  }
+  await waitFor('document.querySelector("#modal-layer").hidden', 'el regreso al observatorio');
+  assert.ok(await evaluate('JSON.parse(localStorage.getItem("andes-perdidos.expedicion.v1")).flags.seed'));
+  await leaveExpedition();
+  await loadCheckpoint({ ...trail, x: 0, z: -22 });
+  await waitFor('document.querySelector(".first-encounter")', 'la primera página de la Madremonte');
+  assert.equal(await evaluate('document.querySelectorAll(".first-encounter figure").length'), 2);
+  await click('#choices button');
+  await leaveExpedition();
+  const shore = {
+    ...checkpoint,
+    level: 2,
+    x: 0,
+    z: -17.3,
+    lampCharge: 100,
+    flashCooldown: 0,
+    flags: { west: true, shore: true },
+    keys: ['Tierra'],
+    discoveredBeasts: ['madremonte', 'mohan']
+  };
+  await loadCheckpoint(shore);
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 844,
+    height: 390,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await waitFor('document.querySelector("#touch-pad").offsetWidth > 44', 'el cruce en horizontal');
+  const controlsFit =
+    await evaluate(`['#touch-pad','#minimap-button','#lamp-button','#flash-button','#dodge-button'].every(id=>{
+    const e=document.querySelector(id), r=e.getBoundingClientRect();
+    return r.width>=44 && r.height>=44 && r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+      e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  })`);
+  assert.ok(controlsFit, 'Los controles táctiles deben ser alcanzables y medir al menos 44 px');
+  await waitFor('document.querySelector("#landmark").hidden', 'la vista despejada de la laguna');
+  await screenshot('laguna-movil');
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await send('Emulation.setDeviceMetricsOverride', {
+    width: 1440,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: false
+  });
+  await leaveExpedition();
   Object.assign(checkpoint, {
+    level: 3,
     x: 0,
     z: -88,
     health: 10,
+    lampCharge: 100,
+    flashCooldown: 0,
     keys: ['Tierra', 'Agua', 'Memoria'],
     memories: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'],
     ended: '',
     decision: '',
-    question: 3
+    question: 3,
+    arenaRound: 3,
+    discoveredBeasts: ['madremonte', 'mohan', 'patasola', 'guardian']
   });
-  for (const flag of ['doorway', 'blockW', 'blockE', 'seal', 'summon', 'waves', 'resW', 'resE', 'quiz'])
+  for (const flag of [
+    'doorway',
+    'blockW',
+    'blockE',
+    'seal',
+    'summon',
+    'waves',
+    'resW',
+    'resE',
+    'quiz',
+    'chord1',
+    'chord2',
+    'chord3',
+    'moonShard',
+    'riverShard',
+    'sunShard',
+    'mirror',
+    'unlockecho'
+  ])
     checkpoint.flags[flag] = true;
+  await evaluate(
+    'localStorage.setItem("andes-perdidos.expedicion.v1",' + JSON.stringify(JSON.stringify(checkpoint)) + ')'
+  );
   for (const [choice, ending] of ['devolver', 'guardar', 'reunir'].entries()) {
-    await evaluate(
-      'localStorage.setItem("andes-perdidos.expedicion.v1",' + JSON.stringify(JSON.stringify(checkpoint)) + ')'
-    );
     await click('#continue');
+    if (choice === 0) await screenshot('cueva');
     await key('KeyE', 'e');
-    await waitFor('document.querySelector("#modal-layer").classList.contains("vision")', 'la visión de Bachué');
+    await waitFor(
+      'document.querySelector("#modal-layer").classList.contains("vision")',
+      'la visión de Bachué'
+    );
     await click('#choices button:nth-child(' + (choice + 1) + ')');
     await click('#choices button');
     assert.equal(
@@ -285,7 +417,7 @@ async function run() {
   assert.deepEqual(issues, [], 'Errores del navegador');
   assert.deepEqual(external, [], 'Peticiones fuera del proyecto');
   console.log(
-    'OK: portada, pantalla estrecha, menús, preferencias, WebGL, teclado, las cuatro etapas, diario, guardado, reanudación y tres epílogos desde file://. Sin peticiones web.'
+    'OK: portada, controles de escritorio y táctiles, WebGL, álbum, mapa, guardado y tres finales en la misma partida desde file://. Sin peticiones web.'
   );
 }
 run()

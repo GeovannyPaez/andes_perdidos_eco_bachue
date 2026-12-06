@@ -13,14 +13,16 @@ Abre `index.html` en un navegador con WebGL. Para explorar desde el comienzo, in
 | Acción | Teclado |
 | --- | --- |
 | Caminar | W, A, S, D o flechas. Se pueden combinar dos direcciones. |
-| Correr | Mantener Mayús mientras caminas. |
+| Correr | R alterna la carrera. También puedes mantener Shift mientras caminas. |
+| Girar o centrar la cámara | Arrastra el paisaje para girar. C centra la vista. |
 | Interactuar, leer o recoger | E, junto a un objeto indicado. |
 | Encender o apagar la linterna | F. |
-| Esquivar | Espacio. Aruna se impulsa en la dirección que mira. |
+| Lanzar un destello | G. Consume 15 unidades de carga y tarda seis segundos en volver a estar listo. |
+| Esquivar o saltar | Espacio. Aruna se impulsa en la dirección que mira. |
 | Consultar el diario | J o Tab. |
 | Pausar y volver a los menús | Esc. |
 
-Usa los botones visibles para seleccionar respuestas y recorrer las páginas del diario. Espera a que el texto te plantee la pregunta antes de elegir. Los controles táctiles en pantalla permiten recorrer el terreno y activar las acciones en equipos compatibles.
+En el celular, gira el teléfono, mueve la palanca de la izquierda y llévala al borde para correr. Desliza un dedo por el paisaje para girar la cámara. A la derecha tienes los botones de acción. El altavoz del diario y de los diálogos lee el texto con las voces disponibles en tu dispositivo.
 
 ## La vida en el camino
 
@@ -30,10 +32,10 @@ Si pierdes toda la vida, reapareces en el último punto de descanso con tres cor
 
 ## Leer el diario
 
-- **Mapa.** El dibujo crece con tus pasos. Vuelve a las zonas incompletas cuando descubras una senda o se abra un paso.
+- **Mapa.** El minimapa permanece en la esquina. La luz marca tu objetivo y la niebla se despeja al caminar. Toca el minimapa para abrir la carta grande. En **Viajar a una fogata** puedes regresar a una región visitada para buscar un objeto pendiente.
 - **Pistas.** Las notas ayudan a interpretar cada acertijo. **Leer la siguiente pista** ofrece una orientación más precisa. El tercer grado de ayuda revela cómo resolverlo. Aquí también puedes releer las visiones de Bachué que aparecen al ganar las llaves y al llegar ante el Eco.
-- **Bestiario.** Reúne las historias de las criaturas y las observaciones de Aruna sobre cómo comportarte cuando se acercan.
-- **Memorias.** Cada texto recuperado cuenta una parte de la historia. Hay dos fragmentos en cada una de las tres regiones principales.
+- **Bestiario.** El primer encuentro con cada criatura pausa la acción y abre su página. Observa los dibujos del ataque y la respuesta. **Comenzar el reto** devuelve el control a Aruna.
+- **Objetos.** Las siluetas se completan cuando encuentras una llave, una memoria o una figura. Toca un dibujo descubierto para leer su historia. Las tres figuras conceden otro corazón, las seis memorias tiñen la ruana y las tres investigaciones cambian la luz de la linterna.
 
 En cada región hay una ofrenda de oro. Ante ella puedes copiar la figura en tu cuaderno y dejarla donde estaba, o guardarla en la mochila. Ambas opciones producen un apunte en **Pistas**. Si eliges dibujarla, Aruna deja más espacio entre las palabras. Si se la lleva, las letras se aprietan. El inventario cuenta las figuras guardadas, las llaves y las páginas recuperadas.
 
@@ -43,20 +45,20 @@ El papel también recoge señales del entorno. En la laguna cambia su aspecto co
 
 | Lugar | Cómo afrontar el encuentro |
 | --- | --- |
-| Páramo | La Madremonte avanza cuando Aruna aparta la mirada. Gira para detenerla, aléjate y compara los dibujos de los tres observatorios con el orden sugerido por las notas. |
-| Laguna | El Mohán emerge del agua. La Patasola desorienta temporalmente en la orilla. Busca terreno libre, ajusta las dos compuertas y compara las alturas de los tonos en el acertijo de campanas. |
-| Cueva | Alinea cada bloque con su placa y observa el ritmo de las trampas antes de cruzar. Durante el encuentro final, esquiva ondas y golpes, visita los mecanismos y consulta lo aprendido en el diario para responder al Guardián. |
+| Páramo | Une las estrellas siguiendo su brillo. Lleva las tres piezas al círculo y encájalas girando la piedra. Si la Madremonte te persigue, mira hacia ella, ocúltate entre frailejones o usa un destello. |
+| Laguna | La primera rueda descubre las piedras. Salta desde la orilla y vigila las ondas del Mohán. La segunda rueda pone a flote la balsa. Al otro lado, sigue la voz que ilumina a la polilla. Escucha los juncos y toca las campanas en el orden que viste. |
+| Cueva | Empuja los bloques caminando contra ellos, salta para alcanzar el fragmento y gira el espejo. En la arena, esquiva las ondas y toca la luz de cada ronda. Enciende los resonadores y encaja las figuras del mural antes de abrir la cámara del Eco. |
 
-Cada pregunta del Guardián admite otro intento. Una respuesta equivocada cuesta vida. Descansar antes de entrar y leer el bestiario facilita el encuentro.
+La linterna pierde carga mientras está encendida. Las fogatas la recargan al descansar. Durante el combate del Guardián se apaga la lumbre de la arena. Si caes tres veces seguidas, sus ataques se vuelven más lentos.
 
 ## Investigaciones de campo
 
-Los puestos de campo apartados del sendero abren tres investigaciones opcionales. En cada uno puedes aceptar la investigación, interpretar tres indicios en el paisaje y volver a la mesa de partida para comparar tus notas. Puedes interrumpirla, seguir hacia la llave y volver con tus avances. Las páginas recuperadas se consultan en **Pistas**. Calcula unos **8–12 minutos por región** si haces la investigación y lees las notas en tu primera visita.
+Los puestos de campo apartados del sendero abren tres investigaciones opcionales. En cada uno puedes aceptar la investigación, interpretar tres indicios en el paisaje y volver a la mesa de partida para comparar tus notas. Puedes interrumpirla, seguir hacia la llave y volver con tus avances. Las páginas recuperadas se consultan en **Pistas**.
 
 | Investigación | Dónde empieza y qué buscar | Qué puedes decidir |
 | --- | --- | --- |
 | **El sendero de las tejedoras**, en el páramo | Desde el **Atril del telar**, al suroeste, busca la rueca caída, el abrigo de la loma y el mojón sin nombre. | Preparar el abrigo como refugio o marcar en el mapa dos zonas donde buscar memorias con la linterna. |
-| **El cauce perdido**, en la laguna | Empieza en la **Mesa de aforos**, al sureste. Busca la raíz en la orilla sur y, al otro lado del puente, la piedra rayada y las cañas del remanso. | Aprender a reconocer el canto para evitar la confusión de la Patasola o convertir el manantial en refugio. |
+| **El cauce perdido**, en la laguna | Empieza en la **Mesa de aforos**, al sureste. Busca la raíz en la orilla sur y, al otro lado del canal, la piedra rayada y las cañas del remanso. | Aprender a reconocer el canto para evitar la confusión de la Patasola o convertir el manantial en refugio. |
 | **La firma de Itzel**, en la cueva | La **Mesa de calcos** está al suroeste de la entrada. Examina el umbral rayado, la pared de los ecos y la mesa del último calco. | Preparar un refugio en la cámara o cartografiar dos zonas de escucha. |
 
 ## Opciones, guardado y desenlaces
@@ -66,6 +68,8 @@ El volumen de música se puede ajustar por separado del volumen de efectos y amb
 La partida se guarda automáticamente en el almacenamiento local del navegador. Abre el juego desde la misma ubicación y con el mismo perfil para continuar. Una ventana privada o los permisos del navegador pueden limitar cuánto tiempo se conserva el archivo de guardado.
 
 Al recuperar la Llave de Memoria podrás decidir qué destino dar al Eco. Hay dos desenlaces ligados a esa decisión y una tercera posibilidad para quien complete la colección de recuerdos. Puedes saber cuántos te faltan en el diario. Si llegaste hasta el Eco con la colección incompleta, **Volver por las memorias** te permite regresar a una región antes de sellar la decisión.
+
+Después de los créditos también puedes volver ante el Eco desde **Continuar**. Aruna conserva las llaves, sus recuerdos y los desenlaces que ya viviste.
 
 ## Si algo interrumpe la partida
 

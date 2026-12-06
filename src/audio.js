@@ -298,6 +298,17 @@
         this.bell(Number(name.slice(-1)), now);
         return;
       }
+      if (name.startsWith('lullaby-')) {
+        const length = { 'lullaby-tierra': 2, 'lullaby-agua': 4, 'lullaby-memoria': 6 }[name];
+        const song = [392, 493.88, 440, 329.63, 369.99, 392];
+        song.slice(0, length).forEach((hz, i) => {
+          const at = i * 0.47;
+          note(hz, at, i === length - 1 ? 1.5 : 0.62, 0.18, { attack: 0.12, echo: true });
+          note(hz * 2, at + 0.03, 0.53, 0.032, { attack: 0.13 });
+        });
+        this.melodyUntil = now + length * 0.47 + 0.8;
+        return;
+      }
       switch (name) {
         case 'step':
           this.rustle(now, 0.12, this.level === 3 ? 900 : 470, 0.27);
@@ -314,6 +325,10 @@
           break;
         case 'lantern':
           phrase([523.25, 783.99], 0.06, 0.27, 0.09);
+          break;
+        case 'flash':
+          this.rustle(now, 0.42, 2580, 0.36);
+          note(523.25, 0, 0.48, 0.15, { endHz: 1046.5 });
           break;
         case 'rest':
         case 'heal':
@@ -342,6 +357,12 @@
           break;
         case 'song':
           phrase([587.33, 622.25, 523.25], 0.27, 0.56, 0.14);
+          break;
+        case 'voices':
+          [392, 493.88, 440].forEach((hz, i) => {
+            note(hz, i * 0.33, 0.55, 0.15, { attack: 0.1, pan: -0.7 });
+            note(hz * 0.85, 1.2 + i * 0.28, 0.57, 0.15, { endHz: hz * 0.8, pan: 0.7 });
+          });
           break;
         case 'ending':
           phrase([293.66, 440, 523.25, 587.33, 880], 0.36, 1.62, 0.16);
